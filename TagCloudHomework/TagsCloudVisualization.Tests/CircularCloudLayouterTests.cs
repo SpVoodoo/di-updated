@@ -7,14 +7,13 @@ namespace TagsCloudVisualization.Tests;
 [TestFixture]
 public class CircularCloudLayouterTests
 {
-    private readonly List<Rectangle> layout = [];
-    private ICloudLayouter defaultLayouter = null!;
+    private const float FontSize = 12f;
+    private ICloudLayouter layouter = null!;
 
     [SetUp]
     public void SetUp()
     {
-        layout.Clear();
-        defaultLayouter = Track(new CircularCloudLayouter(new Point(100, 100)));
+        layouter = new CircularCloudLayouter(new Point(100, 100));
     }
 
     [TearDown]
@@ -26,7 +25,7 @@ public class CircularCloudLayouterTests
 
         var outputDirectory = Directory.CreateDirectory(Path.Combine(testContext.WorkDirectory, "failed-layouts"));
         var outputPath = Path.Combine(outputDirectory.FullName, $"{testContext.Test.MethodName}-{Guid.NewGuid():N}.png");
-        new PngCloudLayoutRenderer().Save(layout, outputPath);
+        new PngCloudLayoutRenderer().Save(layouter.PlacedWords.Select(word => word.Bounds), outputPath);
         TestContext.Out.WriteLine($"Tag cloud visualization saved to file {outputPath}");
     }
 
@@ -34,96 +33,98 @@ public class CircularCloudLayouterTests
     [TestCase(10, 0)]
     [TestCase(-1, 10)]
     [TestCase(10, -1)]
-    public void PutNextRectangle_NonPositiveDimension_ThrowsArgumentOutOfRangeException(int width, int height)
+    public void PutNextWord_NonPositiveDimension_ThrowsArgumentOutOfRangeException(int width, int height)
     {
-        var rectangleSize = new Size(width, height);
+        var measuredSize = new Size(width, height);
 
-        TestDelegate placeRectangle = () => defaultLayouter.PutNextRectangle(rectangleSize);
+        TestDelegate placeWord = () => layouter.PutNextWord("кот", FontSize, measuredSize);
 
-        Assert.That(placeRectangle, Throws.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(placeWord, Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 
     [Test]
-    public void PutNextRectangle_FirstRectangle_IsCenteredAtCloudCenter()
+    public void PutNextWord_FirstWord_IsCenteredAtCloudCenter()
     {
         var center = new Point(100, 200);
-        var rectangleSize = new Size(20, 10);
-        var layouter = Track(new CircularCloudLayouter(center));
+        var measuredSize = new Size(20, 10);
+        layouter = new CircularCloudLayouter(center);
 
-        var rectangle = layouter.PutNextRectangle(rectangleSize);
+        var word = layouter.PutNextWord("кот", FontSize, measuredSize);
 
-        Assert.That(rectangle, Is.EqualTo(new Rectangle(90, 195, 20, 10)));
+        Assert.That(word.Bounds, Is.EqualTo(new Rectangle(90, 195, 20, 10)));
     }
 
     [Test]
-    public void PutNextRectangle_TwoRectangles_DoNotIntersect()
+    public void PutNextWord_TwoWords_DoNotIntersect()
     {
-        var rectangleSize = new Size(20, 10);
-        var firstRectangle = defaultLayouter.PutNextRectangle(rectangleSize);
+        var measuredSize = new Size(20, 10);
+        var firstWord = layouter.PutNextWord("кот", FontSize, measuredSize);
 
-        var secondRectangle = defaultLayouter.PutNextRectangle(rectangleSize);
+        var secondWord = layouter.PutNextWord("пёс", FontSize, measuredSize);
 
-        Assert.That(secondRectangle.IntersectsWith(firstRectangle), Is.False);
+        Assert.That(secondWord.Bounds.IntersectsWith(firstWord.Bounds), Is.False);
     }
 
     [Test]
-    public void PutNextRectangle_WithCustomDependencies_StoresFirstFreeCandidate()
+    public void PutNextWord_WithCustomDependencies_StoresWordAtFirstFreePosition()
     {
         var center = new Point(100, 100);
         var positionSource = new FixedPositionSource(Point.Empty, new Point(40, 0));
-        var placedRectangles = new PlacedRectangleList();
-        var layouter = Track(new CircularCloudLayouter(center, positionSource, placedRectangles));
-        var rectangleSize = new Size(10, 10);
-        layouter.PutNextRectangle(rectangleSize);
+        var placedWords = new PlacedWordList();
+        layouter = new CircularCloudLayouter(center, positionSource, placedWords);
+        var measuredSize = new Size(10, 10);
+        var firstWord = layouter.PutNextWord("кот", FontSize, measuredSize);
+        var expectedWord = new PlacedWord("пёс", 18f, new Rectangle(135, 95, 10, 10));
 
-        var rectangle = layouter.PutNextRectangle(rectangleSize);
+        var secondWord = layouter.PutNextWord("пёс", 18f, measuredSize);
 
-        Assert.That(rectangle, Is.EqualTo(new Rectangle(135, 95, 10, 10)));
-        Assert.That(placedRectangles.Intersects(rectangle), Is.True);
+        Assert.That(secondWord, Is.EqualTo(expectedWord));
+        Assert.That(layouter.PlacedWords, Is.EqualTo(new[] { firstWord, expectedWord }));
+        Assert.That(placedWords.Intersects(expectedWord.Bounds), Is.True);
     }
 
     [Test]
-    public void PutNextRectangle_WhenAllCandidatesAreOccupied_ThrowsInvalidOperationException()
+    public void PutNextWord_WhenAllCandidatesAreOccupied_ThrowsInvalidOperationException()
     {
         var positionSource = new FixedPositionSource(Point.Empty);
-        var layouter = Track(new CircularCloudLayouter(Point.Empty, positionSource, new PlacedRectangleList()));
-        var rectangleSize = new Size(10, 10);
-        layouter.PutNextRectangle(rectangleSize);
+        layouter = new CircularCloudLayouter(Point.Empty, positionSource, new PlacedWordList());
+        var measuredSize = new Size(10, 10);
+        layouter.PutNextWord("кот", FontSize, measuredSize);
 
-        TestDelegate placeRectangle = () => layouter.PutNextRectangle(rectangleSize);
+        TestDelegate placeWord = () => layouter.PutNextWord("пёс", FontSize, measuredSize);
 
-        Assert.That(placeRectangle, Throws.TypeOf<InvalidOperationException>());
+        Assert.That(placeWord, Throws.TypeOf<InvalidOperationException>());
     }
 
     [Test]
-    public void PutNextRectangle_ManyRectanglesOfDifferentSizes_DoNotIntersect()
+    public void PutNextWord_ManyWordsOfDifferentSizes_DoNotIntersect()
     {
-        const int rectangleCount = 30;
+        const int wordCount = 30;
         var random = new Random(42);
-        var sizes = Enumerable.Range(0, rectangleCount)
+        var sizes = Enumerable.Range(0, wordCount)
             .Select(_ => new Size(random.Next(5, 31), random.Next(5, 31)))
             .ToArray();
 
-        var rectangles = sizes.Select(defaultLayouter.PutNextRectangle).ToArray();
+        var words = sizes.Select((size, index) => layouter.PutNextWord($"слово-{index}", FontSize, size)).ToArray();
 
-        for (var i = 0; i < rectangles.Length; i++)
+        for (var i = 0; i < words.Length; i++)
         {
-            for (var j = i + 1; j < rectangles.Length; j++)
+            for (var j = i + 1; j < words.Length; j++)
             {
-                Assert.That(rectangles[i].IntersectsWith(rectangles[j]), Is.False,
-                    $"Rectangle {i} {rectangles[i]} intersects rectangle {j} {rectangles[j]}.");
+                Assert.That(words[i].Bounds.IntersectsWith(words[j].Bounds), Is.False,
+                    $"Word {words[i].Text} {words[i].Bounds} intersects word {words[j].Text} {words[j].Bounds}.");
             }
         }
     }
 
     [Test]
-    public void PutNextRectangle_ManyEqualSquares_CloudHasComparableWidthAndHeight()
+    public void PutNextWord_EqualSizedWords_CloudHasComparableWidthAndHeight()
     {
-        var squareSize = new Size(10, 10);
-        const int squareCount = 100;
+        var measuredSize = new Size(10, 10);
+        const int wordCount = 100;
 
-        var rectangles = Enumerable.Range(0, squareCount)
-            .Select(_ => defaultLayouter.PutNextRectangle(squareSize))
+        var rectangles = Enumerable.Range(0, wordCount)
+            .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
         var bounds = rectangles.Aggregate(Rectangle.Union);
@@ -132,16 +133,16 @@ public class CircularCloudLayouterTests
     }
 
     [Test]
-    public void PutNextRectangle_ManyEqualSquares_CloudStaysNearRequestedCenter()
+    public void PutNextWord_EqualSizedWords_CloudStaysNearRequestedCenter()
     {
         var center = new Point(100, 200);
-        var squareSize = new Size(10, 10);
-        const int squareCount = 100;
-        var maxDistance = squareSize.Width;
-        var layouter = Track(new CircularCloudLayouter(center));
+        var measuredSize = new Size(10, 10);
+        const int wordCount = 100;
+        var maxDistance = measuredSize.Width;
+        layouter = new CircularCloudLayouter(center);
 
-        var rectangles = Enumerable.Range(0, squareCount)
-            .Select(_ => layouter.PutNextRectangle(squareSize))
+        var rectangles = Enumerable.Range(0, wordCount)
+            .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
         var bounds = rectangles.Aggregate(Rectangle.Union);
@@ -152,31 +153,19 @@ public class CircularCloudLayouterTests
     }
 
     [Test]
-    public void PutNextRectangle_ManyEqualSquares_CloudFillsAtLeastHalfOfItsBounds()
+    public void PutNextWord_EqualSizedWords_CloudFillsAtLeastHalfOfItsBounds()
     {
-        const int squareCount = 100;
-        var squareSize = new Size(10, 10);
+        const int wordCount = 100;
+        var measuredSize = new Size(10, 10);
 
-        var rectangles = Enumerable.Range(0, squareCount)
-            .Select(_ => defaultLayouter.PutNextRectangle(squareSize))
+        var rectangles = Enumerable.Range(0, wordCount)
+            .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
         var bounds = rectangles.Aggregate(Rectangle.Union);
         var occupiedArea = rectangles.Sum(rectangle => rectangle.Width * rectangle.Height);
         var boundsArea = (double)bounds.Width * bounds.Height;
         Assert.That(occupiedArea / boundsArea, Is.GreaterThanOrEqualTo(0.5));
-    }
-
-    private ICloudLayouter Track(ICloudLayouter layouter) => new RecordingLayouter(layouter, layout);
-
-    private sealed class RecordingLayouter(ICloudLayouter layouter, List<Rectangle> layout) : ICloudLayouter
-    {
-        public Rectangle PutNextRectangle(Size rectangleSize)
-        {
-            var rectangle = layouter.PutNextRectangle(rectangleSize);
-            layout.Add(rectangle);
-            return rectangle;
-        }
     }
 
     private sealed class FixedPositionSource(params Point[] offsets) : ICandidatePositionSource
