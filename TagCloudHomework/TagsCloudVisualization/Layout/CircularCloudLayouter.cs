@@ -1,9 +1,10 @@
 using System.Drawing;
+using TagsCloudVisualization.Application;
 
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Размещает слова вокруг заданного центра, проверяя свободные позиции по порядку.
+/// Размещает слова вокруг заданного центра, пропуская занятые позиции.
 /// </summary>
 public class CircularCloudLayouter : ICloudLayouter, IDisposable
 {
@@ -15,7 +16,7 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
     private readonly IDisposable? ownedMeasurer;
 
     /// <summary>
-    /// Создаёт раскладчик с заданным центром облака.
+    /// Создаёт раскладчик, который ищет свободное место по архимедовой спирали.
     /// </summary>
     public CircularCloudLayouter(Point center)
         : this(center, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), new WordMeasurer())
@@ -24,7 +25,8 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
     }
 
     /// <summary>
-    /// Создаёт раскладчик с заданным источником позиций, хранилищем слов, калькулятором размеров шрифта и измерителем слов.
+    /// Порядок проверки позиций задаёт <paramref name="positionSource"/>.
+    /// За освобождение переданного измерителя отвечает вызывающий код.
     /// </summary>
     public CircularCloudLayouter(
         Point center,
@@ -52,10 +54,11 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
     public IReadOnlyList<PlacedWord> PlacedWords => placedWords.Words;
 
     /// <inheritdoc />
-    public IReadOnlyList<PlacedWord> Arrange(IReadOnlyDictionary<string, int> frequencies)
+    public IReadOnlyList<PlacedWord> Arrange(IReadOnlyDictionary<string, int> frequencies, WordCloudSettings settings)
     {
-        if (PlacedWords.Count > 0)
-            throw new InvalidOperationException("Для нового облака создайте отдельный раскладчик.");
+        settings.Validate();
+        placedWords.Clear();
+        positionSource.Reset();
 
         if (frequencies.Count == 0)
             return [];
@@ -67,8 +70,8 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
 
         foreach (var (word, frequency) in orderedWords)
         {
-            var fontSize = fontSizeCalculator.Calculate(frequency, minFrequency, maxFrequency);
-            var measuredSize = wordMeasurer.Measure(word, fontSize);
+            var fontSize = fontSizeCalculator.Calculate(frequency, minFrequency, maxFrequency, settings);
+            var measuredSize = wordMeasurer.Measure(word, settings.FontFamily, fontSize);
             PutNextWord(word, fontSize, measuredSize);
         }
 

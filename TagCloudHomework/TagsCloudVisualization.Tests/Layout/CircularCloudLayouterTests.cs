@@ -180,6 +180,8 @@ public class CircularCloudLayouterTests
 
     private sealed class FixedPositionSource(params Point[] offsets) : ICandidatePositionSource
     {
+        public void Reset() { }
+
         public IEnumerable<Point> GetOffsets(Size size) => offsets;
     }
 }

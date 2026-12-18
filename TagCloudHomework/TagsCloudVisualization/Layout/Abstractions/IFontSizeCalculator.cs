@@ -1,3 +1,5 @@
+using TagsCloudVisualization.Application;
+
 namespace TagsCloudVisualization;
 
 /// <summary>
@@ -8,5 +10,5 @@ public interface IFontSizeCalculator
     /// <summary>
     /// Возвращает размер шрифта в пикселях с учётом диапазона частот.
     /// </summary>
-    float Calculate(int frequency, int minFrequency, int maxFrequency);
+    float Calculate(int frequency, int minFrequency, int maxFrequency, WordCloudSettings settings);
 }

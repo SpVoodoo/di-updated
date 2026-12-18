@@ -5,16 +5,14 @@ namespace TagsCloudVisualization;
 /// <summary>
 /// Измеряет слова с помощью System.Drawing для выбранного семейства шрифтов.
 /// </summary>
-public sealed class WordMeasurer(string fontFamily = WordMeasurer.DefaultFontFamily) : IWordMeasurer, IDisposable
+public sealed class WordMeasurer : IWordMeasurer, IDisposable
 {
-    internal const string DefaultFontFamily = "Arial";
-
     private Bitmap? bitmap;
     private Graphics? graphics;
     private bool disposed;
 
     /// <inheritdoc />
-    public Size Measure(string word, float fontSize)
+    public Size Measure(string word, string fontFamily, float fontSize)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))

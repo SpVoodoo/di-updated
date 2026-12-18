@@ -16,9 +16,8 @@ public class WordCloudGeneratorTests
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и"])]);
         var renderer = new RecordingRenderer();
         var settings = new WordCloudSettings { MinFontSize = 12f, MaxFontSize = 40f };
-        var calculator = new FontSizeCalculator(settings.MinFontSize, settings.MaxFontSize);
         using var layouter = new CircularCloudLayouter(
-            Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), calculator, new FixedWordMeasurer());
+            Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), new FixedWordMeasurer());
         var generator = new WordCloudGenerator(source, processor, layouter, renderer);
 
         generator.Generate("words.txt", "cloud.png", settings);

@@ -13,12 +13,12 @@ public sealed class WordCloudGenerator(
     ICloudLayoutRenderer renderer)
 {
     /// <summary>
-    /// Читает текст, подсчитывает частоты слов и сохраняет готовую раскладку.
+    /// Читает слова из файла, подсчитывает их частоты и сохраняет изображение облака.
     /// </summary>
     public void Generate(string inputPath, string outputPath, WordCloudSettings settings)
     {
         var frequencies = processor.Process(source.ReadWords(inputPath));
-        var words = layouter.Arrange(frequencies);
+        var words = layouter.Arrange(frequencies, settings);
         renderer.RenderAndSave(words, outputPath, settings);
     }
 }

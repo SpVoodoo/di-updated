@@ -6,5 +6,5 @@ internal sealed class FixedWordMeasurer : IWordMeasurer
 {
     public Size MeasuredSize { get; } = new(20, 10);
 
-    public Size Measure(string word, float fontSize) => MeasuredSize;
+    public Size Measure(string word, string fontFamily, float fontSize) => MeasuredSize;
 }

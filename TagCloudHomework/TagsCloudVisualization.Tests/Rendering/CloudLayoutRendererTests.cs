@@ -122,8 +122,8 @@ public class CloudLayoutRendererTests
 
     private static IReadOnlyList<PlacedWord> ArrangeWord(string word, float fontSize, WordCloudSettings settings)
     {
-        using var measurer = new WordMeasurer(settings.FontFamily);
-        var size = measurer.Measure(word, fontSize);
+        using var measurer = new WordMeasurer();
+        var size = measurer.Measure(word, settings.FontFamily, fontSize);
         return [new PlacedWord(word, fontSize, new Rectangle(new Point(-100, -100), size))];
     }
 

@@ -13,6 +13,9 @@ public sealed class PlacedWordList : IPlacedWords
     public IReadOnlyList<PlacedWord> Words => words.AsReadOnly();
 
     /// <inheritdoc />
+    public void Clear() => words.Clear();
+
+    /// <inheritdoc />
     public bool Intersects(Rectangle candidate)
     {
         return words.Any(word => word.Bounds.IntersectsWith(candidate));

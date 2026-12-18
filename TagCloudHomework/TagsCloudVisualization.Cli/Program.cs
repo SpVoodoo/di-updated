@@ -39,7 +39,7 @@ internal static class Program
             if (!font.IsStyleAvailable(FontStyle.Regular))
                 throw new ArgumentException($"Шрифт «{settings.FontFamily}» не поддерживает обычное начертание.");
 
-            using var container = ContainerConfig.Build(stopWordsPath, settings, options.ColorStrategy);
+            using var container = ContainerConfig.Build(stopWordsPath, options.ColorStrategy);
             using var scope = container.BeginLifetimeScope();
             var generator = scope.Resolve<WordCloudGenerator>();
             generator.Generate(inputPath, outputPath, settings);

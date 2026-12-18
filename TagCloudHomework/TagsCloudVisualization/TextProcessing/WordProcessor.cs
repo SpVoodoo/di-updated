@@ -8,7 +8,7 @@ public sealed class WordProcessor(IEnumerable<IWordPreprocessingStep> steps)
     private readonly IWordPreprocessingStep[] preprocessingSteps = steps.ToArray();
 
     /// <summary>
-    /// Возвращает словарь, где ключ - слово после обработок, а значение - число его вхождений.
+    /// Возвращает число вхождений каждого слова после предобработки.
     /// </summary>
     public IReadOnlyDictionary<string, int> Process(IEnumerable<string> words)
     {

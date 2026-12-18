@@ -1,7 +1,8 @@
 ﻿namespace TagsCloudVisualization.TextProcessing;
 
 /// <summary>
-/// Убирает пробелы по краям, приводит слова к нижнему регистру и пропускает пустые строки.
+/// Удаляет пробельные символы по краям строк, приводит слова к нижнему регистру
+/// и пропускает пустые строки.
 /// </summary>
 public sealed class WordNormalizer : IWordPreprocessingStep
 {

@@ -4,7 +4,7 @@ using TagsCloudVisualization.Application;
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Выбирает цвет слова из непустой палитры облака.
+/// Определяет цвет слова на основе палитры облака.
 /// </summary>
 public interface IWordColorStrategy
 {

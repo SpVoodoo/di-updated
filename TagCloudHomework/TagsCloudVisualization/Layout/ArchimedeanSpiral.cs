@@ -3,14 +3,18 @@ using System.Drawing;
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Перебирает смещения по архимедовой спирали, запоминая позицию для каждого размера слова.
+/// Перебирает позиции по архимедовой спирали. Для слов одинакового размера
+/// запоминает угол, с которого можно продолжить поиск.
 /// </summary>
 public sealed class ArchimedeanSpiral : ICandidatePositionSource
 {
     private const double AngleStep = 0.1;
     private const double RadiusGrowth = 1.0;
 
-    private readonly SpiralCursorCache cursorCache = new();
+    private SpiralCursorCache cursorCache = new();
+
+    /// <inheritdoc />
+    public void Reset() => cursorCache = new SpiralCursorCache();
 
     /// <inheritdoc />
     public IEnumerable<Point> GetOffsets(Size size)
@@ -30,7 +34,7 @@ public sealed class ArchimedeanSpiral : ICandidatePositionSource
         }
         finally
         {
-            // При выходе из foreach сохраняем следующий угол один раз за весь поиск.
+            // Раскладчик прерывает перебор на первой свободной позиции, поэтому сохраняем угол в finally.
             cursorCache.Remember(size, angle);
         }
     }

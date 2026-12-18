@@ -12,22 +12,22 @@ public class CliOptions
 {
     private static readonly WordCloudSettings Defaults = new();
 
-    [Option('i', "input", Required = true, HelpText = "Путь к TXT-файлу, по одному слову на строку.")]
+    [Option('i', "input", Required = true, HelpText = "Путь к TXT-файлу с одним словом в каждой строке.")]
     public string InputPath { get; set; } = "";
 
     [Option('o', "output", Required = true, HelpText = "Путь к изображению. Расширение задаёт формат, например .png или .jpg.")]
     public string OutputPath { get; set; } = "";
 
-    [Option("stop-words", HelpText = "Путь к TXT со стоп-словами вместо стандартного списка, по одному на строку.")]
+    [Option("stop-words", HelpText = "Путь к TXT-файлу со стоп-словами, по одному в строке. Список из файла заменяет стандартный.")]
     public string StopWordsPath { get; set; } = Path.Combine(AppContext.BaseDirectory, "stopwords.txt");
 
     [Option("font", HelpText = "Название шрифта.")]
     public string Font { get; set; } = Defaults.FontFamily;
 
-    [Option("min-font-size", HelpText = "Минимальный размер шрифта в пикселях.")]
+    [Option("min-font-size", HelpText = "Минимальный размер шрифта в пикселях до масштабирования облака.")]
     public float MinFontSize { get; set; } = Defaults.MinFontSize;
 
-    [Option("max-font-size", HelpText = "Максимальный размер шрифта в пикселях.")]
+    [Option("max-font-size", HelpText = "Максимальный размер шрифта в пикселях до масштабирования облака.")]
     public float MaxFontSize { get; set; } = Defaults.MaxFontSize;
 
     [Option("width", HelpText = "Ширина изображения в пикселях.")]
@@ -46,22 +46,13 @@ public class CliOptions
     public string? Background { get; set; }
 
     /// <summary>
-    /// Проверяет параметры изображения и преобразует их в настройки облака.
+    /// Преобразует аргументы командной строки в настройки облака и проверяет их.
     /// </summary>
     public WordCloudSettings ToSettings()
     {
-        if (Width <= 0 || Height <= 0)
-            throw new ArgumentException("Ширина и высота изображения должны быть положительными.");
-
-        if (!float.IsFinite(MinFontSize) || !float.IsFinite(MaxFontSize) || MinFontSize <= 0 || MaxFontSize < MinFontSize)
-            throw new ArgumentException("Размеры шрифта должны быть положительными, минимум не может превышать максимум.");
-
-        if (string.IsNullOrWhiteSpace(Font))
-            throw new ArgumentException("Укажите название шрифта.");
-
-        return Defaults with
+        var settings = Defaults with
         {
-            FontFamily = Font.Trim(),
+            FontFamily = Font?.Trim() ?? "",
             MinFontSize = MinFontSize,
             MaxFontSize = MaxFontSize,
             ImageWidth = Width,
@@ -69,6 +60,8 @@ public class CliOptions
             TextColors = Colors?.Split(',').Select(ParseColor).ToArray() ?? Defaults.TextColors,
             BackgroundColor = Background is null ? Defaults.BackgroundColor : ParseColor(Background)
         };
+        settings.Validate();
+        return settings;
     }
 
     private static Color ParseColor(string value)

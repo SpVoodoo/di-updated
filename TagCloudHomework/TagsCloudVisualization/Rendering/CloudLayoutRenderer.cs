@@ -17,8 +17,7 @@ public sealed class CloudLayoutRenderer(IWordColorStrategy colorStrategy, IImage
     /// <inheritdoc />
     public void RenderAndSave(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
     {
-        if (settings.TextColors.Count == 0)
-            throw new ArgumentException("Палитра должна содержать хотя бы один цвет.", nameof(settings));
+        settings.Validate();
 
         using var bitmap = new Bitmap(settings.ImageWidth, settings.ImageHeight);
         using (var graphics = Graphics.FromImage(bitmap))

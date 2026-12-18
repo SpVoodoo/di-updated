@@ -4,7 +4,8 @@ using TagsCloudVisualization.Application;
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Распределяет цвета палитры от минимального размера шрифта до максимального.
+/// Определяет цвет слова по размеру шрифта, плавно переходя между цветами палитры.
+/// Если минимальный и максимальный размеры совпадают, берёт цвет в середине градиента.
 /// </summary>
 public sealed class GradientColorStrategy : IWordColorStrategy
 {

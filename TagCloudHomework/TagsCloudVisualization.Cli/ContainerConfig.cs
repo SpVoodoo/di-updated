@@ -14,9 +14,9 @@ namespace TagsCloudVisualization.Cli;
 public static class ContainerConfig
 {
     /// <summary>
-    /// Создаёт контейнер для выбранных стоп-слов, параметров изображения и алгоритма расцветки.
+    /// Создаёт контейнер для выбранных стоп-слов и алгоритма расцветки.
     /// </summary>
-    public static IContainer Build(string stopWordsPath, WordCloudSettings settings, string colorStrategy)
+    public static IContainer Build(string stopWordsPath, string colorStrategy)
     {
         var builder = new ContainerBuilder();
 
@@ -28,11 +28,8 @@ public static class ContainerConfig
 
         builder.RegisterType<ArchimedeanSpiral>().As<ICandidatePositionSource>();
         builder.RegisterType<PlacedWordList>().As<IPlacedWords>();
-        builder.Register(_ => new FontSizeCalculator(settings.MinFontSize, settings.MaxFontSize))
-            .As<IFontSizeCalculator>();
-        builder.Register(_ => new WordMeasurer(settings.FontFamily))
-            .As<IWordMeasurer>()
-            .InstancePerLifetimeScope();
+        builder.RegisterType<FontSizeCalculator>().As<IFontSizeCalculator>();
+        builder.RegisterType<WordMeasurer>().As<IWordMeasurer>().InstancePerLifetimeScope();
         builder.RegisterType<CircularCloudLayouter>()
             .As<ICloudLayouter>()
             .WithParameter(TypedParameter.From(Point.Empty))
