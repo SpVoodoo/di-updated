@@ -13,7 +13,6 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
     private readonly IFontSizeCalculator fontSizeCalculator;
     private readonly IWordMeasurer wordMeasurer;
     private readonly IDisposable? ownedMeasurer;
-    private readonly SpiralCursorCache cursorCache = new();
 
     /// <summary>
     /// Создаёт раскладчик с заданным центром облака.
@@ -86,27 +85,11 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
                 nameof(measuredSize), measuredSize, "Высота и ширина измеренного слова должны быть больше 0.");
         }
 
-        if (positionSource is ArchimedeanSpiral spiral)
+        foreach (var offset in positionSource.GetOffsets(measuredSize))
         {
-            var startAngle = cursorCache.GetStartAngle(measuredSize);
-            foreach (var (offset, nextAngle) in spiral.GetOffsets(startAngle))
-            {
-                var word = TryPlaceWord(text, fontSize, measuredSize, offset);
-                if (word is null)
-                    continue;
-
-                cursorCache.Remember(measuredSize, nextAngle);
+            var word = TryPlaceWord(text, fontSize, measuredSize, offset);
+            if (word is not null)
                 return word;
-            }
-        }
-        else
-        {
-            foreach (var offset in positionSource.GetOffsets())
-            {
-                var word = TryPlaceWord(text, fontSize, measuredSize, offset);
-                if (word is not null)
-                    return word;
-            }
         }
 
         throw new InvalidOperationException("Источник позиций исчерпан, свободное место для слова не найдено.");

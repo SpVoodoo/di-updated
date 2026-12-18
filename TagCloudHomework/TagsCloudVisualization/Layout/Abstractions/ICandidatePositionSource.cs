@@ -3,12 +3,13 @@ using System.Drawing;
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Задаёт порядок перебора позиций относительно центра облака.
+/// Задаёт порядок перебора позиций относительно центра одного облака.
 /// </summary>
 public interface ICandidatePositionSource
 {
     /// <summary>
-    /// Возвращает новую последовательность смещений от центра облака в порядке проверки.
+    /// Возвращает смещения для слова заданного размера в порядке проверки.
+    /// Источник может пропускать уже проверенные позиции для этого размера.
     /// </summary>
-    IEnumerable<Point> GetOffsets();
+    IEnumerable<Point> GetOffsets(Size size);
 }
