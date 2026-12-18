@@ -20,16 +20,16 @@ internal static class Program
 
         var source = new TextFileWordSource();
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и", "в", "на"])]);
+        var generator = new WordCloudGenerator(source, processor, ArrangeWords, new PngCloudLayoutRenderer());
+
         var textDirectory = Path.Combine(AppContext.BaseDirectory, "Texts");
-        var cloudFrequencies = processor.Process(source.ReadWords(Path.Combine(textDirectory, "cloud.txt")));
-        var spaceFrequencies = processor.Process(source.ReadWords(Path.Combine(textDirectory, "space.txt")));
-
         var outputDirectory = Directory.CreateDirectory("Images").FullName;
-        var renderer = new PngCloudLayoutRenderer();
-        var defaults = new WordCloudSettings();
+        var defaultPath = Path.Combine(outputDirectory, "default.png");
+        var coloredPath = Path.Combine(outputDirectory, "colored.png");
+        var compactPath = Path.Combine(outputDirectory, "compact.png");
 
-        SaveExample(renderer, Path.Combine(outputDirectory, "default.png"), cloudFrequencies, defaults);
-        SaveExample(renderer, Path.Combine(outputDirectory, "colored.png"), cloudFrequencies, defaults with
+        var defaults = new WordCloudSettings();
+        var colored = defaults with
         {
             FontFamily = "Georgia",
             TextColors =
@@ -38,24 +38,30 @@ internal static class Program
                 Color.Sienna, Color.DarkMagenta, Color.DarkGreen
             ],
             BackgroundColor = Color.Lavender
-        });
-        SaveExample(renderer, Path.Combine(outputDirectory, "compact.png"), spaceFrequencies, defaults with
+        };
+        var compact = defaults with
         {
             ImageWidth = 440,
             ImageHeight = 320,
             MinFontSize = 26f,
             MaxFontSize = 52f
-        });
+        };
 
+        generator.GenerateMany(Path.Combine(textDirectory, "cloud.txt"),
+            (defaultPath, defaults),
+            (coloredPath, colored));
+        Console.WriteLine($"Облако сохранено в файл {defaultPath}");
+        Console.WriteLine($"Облако сохранено в файл {coloredPath}");
+
+        generator.Generate(Path.Combine(textDirectory, "space.txt"), compactPath, compact);
+        Console.WriteLine($"Облако сохранено в файл {compactPath}");
         return 0;
     }
 
     /// <summary>
-    /// Создаёт облако по частотам слов и сохраняет его с заданными настройками.
+    /// Создаёт отдельный раскладчик для каждого облака и размещает слова выбранным шрифтом.
     /// </summary>
-    private static void SaveExample(
-        ICloudLayoutRenderer renderer,
-        string outputPath,
+    private static IReadOnlyList<PlacedWord> ArrangeWords(
         IReadOnlyDictionary<string, int> frequencies,
         WordCloudSettings settings)
     {
@@ -64,8 +70,6 @@ internal static class Program
         using var layouter = new CircularCloudLayouter(
             Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), calculator, measurer);
 
-        var words = layouter.Arrange(frequencies);
-        renderer.Save(words, outputPath, settings);
-        Console.WriteLine($"Облако сохранено в файл {outputPath}");
+        return layouter.Arrange(frequencies);
     }
 }
