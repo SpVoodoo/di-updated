@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TagsCloudVisualization\TagsCloudVisualization.csproj" />
+    <ProjectReference Include="..\TagsCloudVisualization.Cli\TagsCloudVisualization.Cli.csproj" />
   </ItemGroup>
 
 </Project>

@@ -10,4 +10,8 @@
     <PackageReference Include="System.Drawing.Common" Version="10.0.15" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="stopwords.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
