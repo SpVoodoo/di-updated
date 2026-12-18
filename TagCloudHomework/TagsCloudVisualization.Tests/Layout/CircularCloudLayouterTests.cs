@@ -1,6 +1,7 @@
-using System.Drawing;
+﻿using System.Drawing;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
+using TagsCloudVisualization.Application;
 
 namespace TagsCloudVisualization.Tests;
 
@@ -8,24 +9,23 @@ namespace TagsCloudVisualization.Tests;
 public class CircularCloudLayouterTests
 {
     private const float FontSize = 12f;
-    private ICloudLayouter layouter = null!;
-
-    [SetUp]
-    public void SetUp()
-    {
-        layouter = new CircularCloudLayouter(new Point(100, 100));
-    }
+    private static readonly Point DefaultCenter = new(100, 100);
+    private CircularCloudLayouter? layouter;
 
     [TearDown]
     public void SaveLayoutOnFailure()
     {
+        using var currentLayouter = layouter;
+        layouter = null;
+
         var testContext = TestContext.CurrentContext;
-        if (testContext.Result.Outcome.Status != TestStatus.Failed || !OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+        if (currentLayouter is null || testContext.Result.Outcome.Status != TestStatus.Failed ||
+            !OperatingSystem.IsWindowsVersionAtLeast(6, 1))
             return;
 
         var outputDirectory = Directory.CreateDirectory(Path.Combine(testContext.WorkDirectory, "failed-layouts"));
         var outputPath = Path.Combine(outputDirectory.FullName, $"{testContext.Test.MethodName}-{Guid.NewGuid():N}.png");
-        new PngCloudLayoutRenderer().Save(layouter.PlacedWords.Select(word => word.Bounds), outputPath);
+        new PngCloudLayoutRenderer().Save(currentLayouter.PlacedWords, outputPath, new WordCloudSettings());
         TestContext.Out.WriteLine($"Tag cloud visualization saved to file {outputPath}");
     }
 
@@ -35,6 +35,7 @@ public class CircularCloudLayouterTests
     [TestCase(10, -1)]
     public void PutNextWord_NonPositiveDimension_ThrowsArgumentOutOfRangeException(int width, int height)
     {
+        layouter = new CircularCloudLayouter(DefaultCenter);
         var measuredSize = new Size(width, height);
 
         TestDelegate placeWord = () => layouter.PutNextWord("кот", FontSize, measuredSize);
@@ -46,8 +47,8 @@ public class CircularCloudLayouterTests
     public void PutNextWord_FirstWord_IsCenteredAtCloudCenter()
     {
         var center = new Point(100, 200);
-        var measuredSize = new Size(20, 10);
         layouter = new CircularCloudLayouter(center);
+        var measuredSize = new Size(20, 10);
 
         var word = layouter.PutNextWord("кот", FontSize, measuredSize);
 
@@ -57,6 +58,7 @@ public class CircularCloudLayouterTests
     [Test]
     public void PutNextWord_TwoWords_DoNotIntersect()
     {
+        layouter = new CircularCloudLayouter(DefaultCenter);
         var measuredSize = new Size(20, 10);
         var firstWord = layouter.PutNextWord("кот", FontSize, measuredSize);
 
@@ -71,7 +73,9 @@ public class CircularCloudLayouterTests
         var center = new Point(100, 100);
         var positionSource = new FixedPositionSource(Point.Empty, new Point(40, 0));
         var placedWords = new PlacedWordList();
-        layouter = new CircularCloudLayouter(center, positionSource, placedWords);
+        using var measurer = new WordMeasurer();
+        layouter = new CircularCloudLayouter(
+            center, positionSource, placedWords, new FontSizeCalculator(), measurer);
         var measuredSize = new Size(10, 10);
         var firstWord = layouter.PutNextWord("кот", FontSize, measuredSize);
         var expectedWord = new PlacedWord("пёс", 18f, new Rectangle(135, 95, 10, 10));
@@ -87,7 +91,9 @@ public class CircularCloudLayouterTests
     public void PutNextWord_WhenAllCandidatesAreOccupied_ThrowsInvalidOperationException()
     {
         var positionSource = new FixedPositionSource(Point.Empty);
-        layouter = new CircularCloudLayouter(Point.Empty, positionSource, new PlacedWordList());
+        using var measurer = new WordMeasurer();
+        layouter = new CircularCloudLayouter(
+            Point.Empty, positionSource, new PlacedWordList(), new FontSizeCalculator(), measurer);
         var measuredSize = new Size(10, 10);
         layouter.PutNextWord("кот", FontSize, measuredSize);
 
@@ -99,6 +105,7 @@ public class CircularCloudLayouterTests
     [Test]
     public void PutNextWord_ManyWordsOfDifferentSizes_DoNotIntersect()
     {
+        layouter = new CircularCloudLayouter(DefaultCenter);
         const int wordCount = 30;
         var random = new Random(42);
         var sizes = Enumerable.Range(0, wordCount)
@@ -120,15 +127,16 @@ public class CircularCloudLayouterTests
     [Test]
     public void PutNextWord_EqualSizedWords_CloudHasComparableWidthAndHeight()
     {
-        var measuredSize = new Size(10, 10);
+        layouter = new CircularCloudLayouter(DefaultCenter);
         const int wordCount = 100;
+        var measuredSize = new Size(10, 10);
 
-        var rectangles = Enumerable.Range(0, wordCount)
+        var wordBounds = Enumerable.Range(0, wordCount)
             .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
-        var bounds = rectangles.Aggregate(Rectangle.Union);
-        var aspectRatio = bounds.Width / (double)bounds.Height;
+        var cloudBounds = wordBounds.Aggregate(Rectangle.Union);
+        var aspectRatio = cloudBounds.Width / (double)cloudBounds.Height;
         Assert.That(aspectRatio, Is.InRange(0.5, 2.0));
     }
 
@@ -136,18 +144,18 @@ public class CircularCloudLayouterTests
     public void PutNextWord_EqualSizedWords_CloudStaysNearRequestedCenter()
     {
         var center = new Point(100, 200);
-        var measuredSize = new Size(10, 10);
-        const int wordCount = 100;
-        var maxDistance = measuredSize.Width;
         layouter = new CircularCloudLayouter(center);
+        const int wordCount = 100;
+        var measuredSize = new Size(10, 10);
+        var maxDistance = measuredSize.Width;
 
-        var rectangles = Enumerable.Range(0, wordCount)
+        var wordBounds = Enumerable.Range(0, wordCount)
             .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
-        var bounds = rectangles.Aggregate(Rectangle.Union);
-        var offsetX = bounds.Left + bounds.Width / 2.0 - center.X;
-        var offsetY = bounds.Top + bounds.Height / 2.0 - center.Y;
+        var cloudBounds = wordBounds.Aggregate(Rectangle.Union);
+        var offsetX = cloudBounds.Left + cloudBounds.Width / 2.0 - center.X;
+        var offsetY = cloudBounds.Top + cloudBounds.Height / 2.0 - center.Y;
         var distance = Math.Sqrt(offsetX * offsetX + offsetY * offsetY);
         Assert.That(distance, Is.LessThanOrEqualTo(maxDistance));
     }
@@ -155,17 +163,18 @@ public class CircularCloudLayouterTests
     [Test]
     public void PutNextWord_EqualSizedWords_CloudFillsAtLeastHalfOfItsBounds()
     {
+        layouter = new CircularCloudLayouter(DefaultCenter);
         const int wordCount = 100;
         var measuredSize = new Size(10, 10);
 
-        var rectangles = Enumerable.Range(0, wordCount)
+        var wordBounds = Enumerable.Range(0, wordCount)
             .Select(index => layouter.PutNextWord($"слово-{index}", FontSize, measuredSize).Bounds)
             .ToArray();
 
-        var bounds = rectangles.Aggregate(Rectangle.Union);
-        var occupiedArea = rectangles.Sum(rectangle => rectangle.Width * rectangle.Height);
-        var boundsArea = (double)bounds.Width * bounds.Height;
-        Assert.That(occupiedArea / boundsArea, Is.GreaterThanOrEqualTo(0.5));
+        var cloudBounds = wordBounds.Aggregate(Rectangle.Union);
+        var occupiedArea = wordBounds.Sum(bounds => bounds.Width * bounds.Height);
+        var cloudArea = (double)cloudBounds.Width * cloudBounds.Height;
+        Assert.That(occupiedArea / cloudArea, Is.GreaterThanOrEqualTo(0.5));
     }
 
     private sealed class FixedPositionSource(params Point[] offsets) : ICandidatePositionSource
