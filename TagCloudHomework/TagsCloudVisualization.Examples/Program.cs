@@ -1,11 +1,14 @@
 using System.Drawing;
+using TagsCloudVisualization.Application;
+using TagsCloudVisualization.TextProcessing;
+using TagsCloudVisualization.TextProcessing.Sources;
 
 namespace TagsCloudVisualization.Examples;
 
 internal static class Program
 {
     /// <summary>
-    /// Создаёт и сохраняет примеры раскладок с разными наборами размеров.
+    /// Читает слова из текстовых файлов и сохраняет три примера облаков.
     /// </summary>
     private static int Main()
     {
@@ -15,50 +18,54 @@ internal static class Program
             return 1;
         }
 
+        var source = new TextFileWordSource();
+        var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и", "в", "на"])]);
+        var textDirectory = Path.Combine(AppContext.BaseDirectory, "Texts");
+        var cloudFrequencies = processor.Process(source.ReadWords(Path.Combine(textDirectory, "cloud.txt")));
+        var spaceFrequencies = processor.Process(source.ReadWords(Path.Combine(textDirectory, "space.txt")));
+
         var outputDirectory = Directory.CreateDirectory("Images").FullName;
         var renderer = new PngCloudLayoutRenderer();
+        var defaults = new WordCloudSettings();
 
-        SaveExample(renderer, Path.Combine(outputDirectory, "mixed-rectangles.png"),
-            80, new Size(12, 10), new Size(42, 30), seed: 42);
-
-        SaveExample(renderer, Path.Combine(outputDirectory, "wide-rectangles.png"),
-            60, new Size(30, 8), new Size(72, 18), seed: 43);
-
-        SaveExample(renderer, Path.Combine(outputDirectory, "small-rectangles.png"),
-            120, new Size(5, 5), new Size(18, 18), seed: 44);
+        SaveExample(renderer, Path.Combine(outputDirectory, "default.png"), cloudFrequencies, defaults);
+        SaveExample(renderer, Path.Combine(outputDirectory, "colored.png"), cloudFrequencies, defaults with
+        {
+            FontFamily = "Georgia",
+            TextColors =
+            [
+                Color.DarkSlateBlue, Color.Teal, Color.Crimson, Color.RoyalBlue,
+                Color.Sienna, Color.DarkMagenta, Color.DarkGreen
+            ],
+            BackgroundColor = Color.Lavender
+        });
+        SaveExample(renderer, Path.Combine(outputDirectory, "compact.png"), spaceFrequencies, defaults with
+        {
+            ImageWidth = 440,
+            ImageHeight = 320,
+            MinFontSize = 26f,
+            MaxFontSize = 52f
+        });
 
         return 0;
     }
 
     /// <summary>
-    /// Генерирует случайные размеры в пределах заданных границ включительно.
-    /// </summary>
-    private static IEnumerable<Size> CreateRandomSizes(int count, Size minSize, Size maxSize, int seed)
-    {
-        var random = new Random(seed);
-        for (var i = 0; i < count; i++)
-        {
-            yield return new Size(
-                random.Next(minSize.Width, maxSize.Width + 1),
-                random.Next(minSize.Height, maxSize.Height + 1));
-        }
-    }
-
-    /// <summary>
-    /// Генерирует и сохраняет раскладку с заданным числом прямоугольников и диапазоном размеров.
+    /// Создаёт облако по частотам слов и сохраняет его с заданными настройками.
     /// </summary>
     private static void SaveExample(
         ICloudLayoutRenderer renderer,
         string outputPath,
-        int count,
-        Size minSize,
-        Size maxSize,
-        int seed)
+        IReadOnlyDictionary<string, int> frequencies,
+        WordCloudSettings settings)
     {
-        var layouter = new CircularCloudLayouter(Point.Empty);
-        var rectangleSizes = CreateRandomSizes(count, minSize, maxSize, seed);
-        var rectangles = rectangleSizes.Select(layouter.PutNextRectangle).ToArray();
-        renderer.Save(rectangles, outputPath);
-        Console.WriteLine($"Изображение раскладки сохранено в файл {outputPath}");
+        var calculator = new FontSizeCalculator(settings.MinFontSize, settings.MaxFontSize);
+        using var measurer = new WordMeasurer(settings.FontFamily);
+        using var layouter = new CircularCloudLayouter(
+            Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), calculator, measurer);
+
+        var words = layouter.Arrange(frequencies);
+        renderer.Save(words, outputPath, settings);
+        Console.WriteLine($"Облако сохранено в файл {outputPath}");
     }
 }

@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.Versioning;
 using NUnit.Framework;
+using TagsCloudVisualization.Application;
 
 namespace TagsCloudVisualization.Tests;
 
@@ -31,53 +32,116 @@ public class PngCloudLayoutRendererTests
     }
 
     [Test]
-    public void Save_LayoutWithNegativeCoordinates_SavesPaddedPngWithDistinctColors()
+    public void Save_WordWithNegativeCoordinates_UsesConfiguredCanvasAndColors()
     {
-        var rectangles = new[] { new Rectangle(-20, -10, 10, 8), new Rectangle(5, 10, 15, 12) };
-        var expectedSize = new Size(60, 52); // Рамка 40 × 32 и поля по 10 пикселей с каждой стороны
+        var settings = new WordCloudSettings
+        {
+            ImageWidth = 160,
+            ImageHeight = 100,
+            TextColors = [Color.DarkRed],
+            BackgroundColor = Color.Beige
+        };
+        var words = ArrangeWord("текст", 32f, settings);
 
-        renderer.Save(rectangles, outputPath);
+        renderer.Save(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
-        var background = bitmap.GetPixel(0, 0);
-        var firstColor = bitmap.GetPixel(11, 11);
-        var secondColor = bitmap.GetPixel(36, 31);
+        var textBounds = FindPixelBounds(bitmap, color => color != settings.BackgroundColor.ToArgb());
         Assert.That(bitmap.RawFormat.Guid, Is.EqualTo(ImageFormat.Png.Guid));
-        Assert.That(bitmap.Size, Is.EqualTo(expectedSize));
-        Assert.That(firstColor, Is.Not.EqualTo(background), "Первый прямоугольник должен быть виден.");
-        Assert.That(secondColor, Is.Not.EqualTo(background), "Второй прямоугольник должен быть виден.");
-        Assert.That(secondColor, Is.Not.EqualTo(firstColor), "Прямоугольники должны быть разных цветов.");
+        Assert.That(bitmap.Size, Is.EqualTo(new Size(160, 100)));
+        Assert.That(bitmap.GetPixel(0, 0).ToArgb(), Is.EqualTo(settings.BackgroundColor.ToArgb()));
+        Assert.That(textBounds.IsEmpty, Is.False);
+        Assert.That(textBounds.Left + textBounds.Width / 2f, Is.EqualTo(80f).Within(5f));
+
+        Assert.That(FindPixelBounds(bitmap, color => color == Color.DarkRed.ToArgb()).IsEmpty, Is.False);
     }
 
     [Test]
-    public void Save_Rectangle_DrawsOutlineInsideBounds()
+    public void Save_MoreWordsThanColors_RepeatsPaletteInOrder()
     {
-        var rectangles = new[] { new Rectangle(0, 0, 10, 8) };
+        var settings = new WordCloudSettings
+        {
+            ImageWidth = 200,
+            ImageHeight = 70,
+            TextColors = [Color.DarkRed, Color.DarkBlue]
+        };
+        PlacedWord[] words =
+        [
+            new("Ш", 32f, new Rectangle(0, 0, 45, 40)),
+            new("Ш", 32f, new Rectangle(60, 0, 45, 40)),
+            new("Ш", 32f, new Rectangle(120, 0, 45, 40))
+        ];
 
-        renderer.Save(rectangles, outputPath);
+        renderer.Save(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
-        var background = bitmap.GetPixel(0, 0);
-        var fillColor = bitmap.GetPixel(14, 14);
-        var rightBorder = bitmap.GetPixel(19, 14);
-        Assert.That(rightBorder, Is.Not.EqualTo(fillColor), "Контур должен отличаться от заливки.");
-        Assert.That(rightBorder, Is.Not.EqualTo(background), "Контур должен отличаться от фона.");
-        Assert.That(bitmap.GetPixel(14, 17), Is.EqualTo(rightBorder), "Нижняя граница должна быть видна.");
-        Assert.That(bitmap.GetPixel(20, 14), Is.EqualTo(background), "Справа за границей должен быть фон.");
-        Assert.That(bitmap.GetPixel(14, 18), Is.EqualTo(background), "Снизу за границей должен быть фон.");
+        var redBounds = FindPixelBounds(bitmap, color => color == Color.DarkRed.ToArgb());
+        var blueBounds = FindPixelBounds(bitmap, color => color == Color.DarkBlue.ToArgb());
+        Assert.That(blueBounds.IsEmpty, Is.False);
+        Assert.That(redBounds.Left, Is.LessThan(blueBounds.Left));
+        Assert.That(redBounds.Right, Is.GreaterThan(blueBounds.Right));
     }
 
     [Test]
-    public void Save_OnePixelWideRectangle_DrawsItInOutlineColor()
+    public void Save_EmptyPalette_ThrowsArgumentException()
     {
-        var rectangles = new[] { new Rectangle(0, 0, 4, 4), new Rectangle(6, 0, 1, 4) };
+        var settings = new WordCloudSettings { TextColors = [] };
 
-        renderer.Save(rectangles, outputPath);
+        Assert.That(() => renderer.Save([], outputPath, settings), Throws.ArgumentException);
+    }
+
+    [Test]
+    public void Save_WordWiderThanCanvas_ScalesItToFit()
+    {
+        var settings = new WordCloudSettings { ImageWidth = 160, ImageHeight = 60 };
+        var words = ArrangeWord("программирование", 100f, settings);
+        Assert.That(words[0].Bounds.Width, Is.GreaterThan(settings.ImageWidth));
+
+        renderer.Save(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
-        var outlineColor = bitmap.GetPixel(13, 12);
-        var thinRectangleColor = bitmap.GetPixel(16, 12);
-        Assert.That(thinRectangleColor, Is.Not.EqualTo(bitmap.GetPixel(0, 0)), "Тонкий прямоугольник должен быть виден.");
-        Assert.That(thinRectangleColor, Is.EqualTo(outlineColor));
+        var textBounds = FindPixelBounds(bitmap, color => color != settings.BackgroundColor.ToArgb());
+        Assert.That(textBounds.Width, Is.GreaterThan(settings.ImageWidth / 2));
+        Assert.That(textBounds.Left, Is.GreaterThan(0));
+        Assert.That(textBounds.Top, Is.GreaterThan(0));
+        Assert.That(textBounds.Right, Is.LessThan(bitmap.Width));
+        Assert.That(textBounds.Bottom, Is.LessThan(bitmap.Height));
+    }
+
+    [Test]
+    public void Save_EmptyLayout_SavesBackground()
+    {
+        var settings = new WordCloudSettings { ImageWidth = 32, ImageHeight = 24, BackgroundColor = Color.Beige };
+
+        renderer.Save([], outputPath, settings);
+
+        using var bitmap = new Bitmap(outputPath);
+        Assert.That(bitmap.GetPixel(0, 0).ToArgb(), Is.EqualTo(settings.BackgroundColor.ToArgb()));
+        Assert.That(FindPixelBounds(bitmap, color => color != settings.BackgroundColor.ToArgb()), Is.EqualTo(Rectangle.Empty));
+    }
+
+    private static IReadOnlyList<PlacedWord> ArrangeWord(string word, float fontSize, WordCloudSettings settings)
+    {
+        using var measurer = new WordMeasurer(settings.FontFamily);
+        var size = measurer.Measure(word, fontSize);
+        return [new PlacedWord(word, fontSize, new Rectangle(new Point(-100, -100), size))];
+    }
+
+    private static Rectangle FindPixelBounds(Bitmap bitmap, Func<int, bool> matches)
+    {
+        var bounds = Rectangle.Empty;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (!matches(bitmap.GetPixel(x, y).ToArgb()))
+                    continue;
+
+                var pixel = new Rectangle(x, y, 1, 1);
+                bounds = bounds.IsEmpty ? pixel : Rectangle.Union(bounds, pixel);
+            }
+        }
+
+        return bounds;
     }
 }

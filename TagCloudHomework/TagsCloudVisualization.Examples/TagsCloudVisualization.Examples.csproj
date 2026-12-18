@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Texts\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\TagsCloudVisualization\TagsCloudVisualization.csproj" />
   </ItemGroup>
 

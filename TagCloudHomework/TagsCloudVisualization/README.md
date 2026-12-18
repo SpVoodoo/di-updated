@@ -1,13 +1,13 @@
-# Примеры раскладок
+# Примеры облаков слов
 
-**Пример 1.** 80 прямоугольников, размеры 12–42 × 10–30 px.
+**Пример 1.** [cloud.txt](../TagsCloudVisualization.Examples/Texts/cloud.txt) · Arial, 16–64 px, 800 × 600, чёрный текст на белом фоне.
 
-![Прямоугольники разных размеров](../TagsCloudVisualization.Examples/Images/mixed-rectangles.png)
+[Облако с настройками по умолчанию](../TagsCloudVisualization.Examples/Images/default.png)
 
-**Пример 2.** 60 прямоугольников, размеры 30–72 × 8–18 px.
+**Пример 2.** [cloud.txt](../TagsCloudVisualization.Examples/Texts/cloud.txt) · Georgia, 16–64 px, 800 × 600, 7 цветов на лавандовом фоне.
 
-![Широкие прямоугольники](../TagsCloudVisualization.Examples/Images/wide-rectangles.png)
+[Облако с цветным текстом и фоном](../TagsCloudVisualization.Examples/Images/colored.png)
 
-**Пример 3.** 120 прямоугольников, размеры 5–18 × 5–18 px.
+**Пример 3.** [space.txt](../TagsCloudVisualization.Examples/Texts/space.txt) · Arial, 26–52 px до масштабирования, холст 440 × 320.
 
-![Мелкие прямоугольники](../TagsCloudVisualization.Examples/Images/small-rectangles.png)
+[Компактное облако](../TagsCloudVisualization.Examples/Images/compact.png)
