@@ -10,31 +10,25 @@ namespace TagsCloudVisualization.Tests;
 public class WordCloudGeneratorTests
 {
     [Test]
-    public void GenerateMany_ProcessesTextOnceAndArrangesEachCloudWithItsSettings()
+    public void Generate_ProcessesTextAndSavesCloudWithSpecifiedSettings()
     {
         var source = new RecordingWordSource();
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и"])]);
         var renderer = new RecordingRenderer();
-        var generator = new WordCloudGenerator(source, processor, ArrangeWords, renderer);
-        var first = new WordCloudSettings { MaxFontSize = 40f };
-        var second = new WordCloudSettings { MaxFontSize = 60f };
+        var settings = new WordCloudSettings { MinFontSize = 12f, MaxFontSize = 40f };
+        var calculator = new FontSizeCalculator(settings.MinFontSize, settings.MaxFontSize);
+        using var layouter = new CircularCloudLayouter(
+            Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), calculator, new FixedWordMeasurer());
+        var generator = new WordCloudGenerator(source, processor, layouter, renderer);
 
-        generator.GenerateMany("words.txt", ("first.png", first), ("second.png", second));
+        generator.Generate("words.txt", "cloud.png", settings);
 
         Assert.That(source.ReadPaths, Is.EqualTo(new[] { "words.txt" }));
-        Assert.That(renderer.Outputs, Is.EqualTo(new[]
-        {
-            ("first.png", first, "кот", 40f),
-            ("second.png", second, "кот", 60f)
-        }));
-    }
-
-    private static IReadOnlyList<PlacedWord> ArrangeWords(
-        IReadOnlyDictionary<string, int> frequencies, WordCloudSettings settings)
-    {
-        var (word, frequency) = frequencies.Single();
-        Assert.That(frequency, Is.EqualTo(2));
-        return [new PlacedWord(word, settings.MaxFontSize, new Rectangle(0, 0, 20, 10))];
+        var output = renderer.Outputs.Single();
+        Assert.That(output.Path, Is.EqualTo("cloud.png"));
+        Assert.That(output.Settings, Is.SameAs(settings));
+        Assert.That(output.Words.Select(word => (word.Text, word.FontSize)),
+            Is.EqualTo(new[] { ("кот", 40f), ("пёс", 12f) }));
     }
 
     private sealed class RecordingWordSource : IWordSource
@@ -47,17 +41,17 @@ public class WordCloudGeneratorTests
             yield return " Кот ";
             yield return "и";
             yield return "КОТ";
+            yield return "пёс";
         }
     }
 
     private sealed class RecordingRenderer : ICloudLayoutRenderer
     {
-        public List<(string Path, WordCloudSettings Settings, string Word, float FontSize)> Outputs { get; } = [];
+        public List<(string Path, WordCloudSettings Settings, IReadOnlyList<PlacedWord> Words)> Outputs { get; } = [];
 
         public void Save(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
         {
-            var word = words.Single();
-            Outputs.Add((outputPath, settings, word.Text, word.FontSize));
+            Outputs.Add((outputPath, settings, words));
         }
     }
 }

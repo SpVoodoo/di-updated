@@ -1,5 +1,7 @@
 ﻿using System.Drawing;
 using System.Runtime.InteropServices;
+using Autofac;
+using Autofac.Core;
 using CommandLine;
 using TagsCloudVisualization.Application;
 
@@ -38,10 +40,17 @@ internal static class Program
                 throw new ArgumentException($"Шрифт «{settings.FontFamily}» не поддерживает обычное начертание.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-            var generator = WordCloudGeneratorFactory.Create(stopWordsPath);
+            using var container = ContainerConfig.Build(stopWordsPath, settings);
+            using var scope = container.BeginLifetimeScope();
+            var generator = scope.Resolve<WordCloudGenerator>();
             generator.Generate(inputPath, outputPath, settings);
             Console.WriteLine($"Облако сохранено в файл {outputPath}");
             return 0;
+        }
+        catch (DependencyResolutionException error) when (error.GetBaseException() is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(error.GetBaseException().Message);
+            return 1;
         }
         catch (Exception error) when (error is ArgumentException or IOException
                                         or UnauthorizedAccessException or ExternalException)

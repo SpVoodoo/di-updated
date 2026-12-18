@@ -61,11 +61,4 @@ public class CircularCloudLayouterArrangeTests
         Assert.That(words, Is.Empty);
         Assert.That(layouter.PlacedWords, Is.Empty);
     }
-
-    private sealed class FixedWordMeasurer : IWordMeasurer
-    {
-        public Size MeasuredSize { get; } = new(20, 10);
-
-        public Size Measure(string word, float fontSize) => MeasuredSize;
-    }
 }
