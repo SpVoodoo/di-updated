@@ -33,7 +33,7 @@ public class ContainerConfigTests
             {
                 MinFontSize = 12f, MaxFontSize = 32f, ImageWidth = 240, ImageHeight = 120
             };
-            using var container = ContainerConfig.Build(stopWordsPath, settings);
+            using var container = ContainerConfig.Build(stopWordsPath, settings, "cyclic");
             using var scope = container.BeginLifetimeScope();
             var generator = scope.Resolve<WordCloudGenerator>();
 
@@ -56,7 +56,8 @@ public class ContainerConfigTests
     [Test]
     public void LifetimeScope_DisposesMeasurerAndKeepsNextLayoutEmpty()
     {
-        using var container = ContainerConfig.Build(new CliOptions().StopWordsPath, new WordCloudSettings());
+        var options = new CliOptions();
+        using var container = ContainerConfig.Build(options.StopWordsPath, options.ToSettings(), options.ColorStrategy);
         IWordMeasurer measurer;
         using (var scope = container.BeginLifetimeScope())
         {

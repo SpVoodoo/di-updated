@@ -1,6 +1,5 @@
 ﻿using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.Versioning;
 using TagsCloudVisualization.Application;
@@ -8,15 +7,15 @@ using TagsCloudVisualization.Application;
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Рисует слова и сохраняет облако в PNG.
+/// Рисует облако слов и передаёт изображение на сохранение.
 /// </summary>
 [SupportedOSPlatform("windows6.1")]
-public sealed class PngCloudLayoutRenderer : ICloudLayoutRenderer
+public sealed class CloudLayoutRenderer(IWordColorStrategy colorStrategy, IImageSaver imageSaver) : ICloudLayoutRenderer
 {
     private const float Padding = 10f;
 
     /// <inheritdoc />
-    public void Save(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
+    public void RenderAndSave(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
     {
         if (settings.TextColors.Count == 0)
             throw new ArgumentException("Палитра должна содержать хотя бы один цвет.", nameof(settings));
@@ -33,7 +32,7 @@ public sealed class PngCloudLayoutRenderer : ICloudLayoutRenderer
             }
         }
 
-        bitmap.Save(outputPath, ImageFormat.Png);
+        imageSaver.Save(bitmap, outputPath);
     }
 
     /// <summary>
@@ -55,18 +54,17 @@ public sealed class PngCloudLayoutRenderer : ICloudLayoutRenderer
     }
 
     /// <summary>
-    /// Рисует слова, последовательно перебирая цвета палитры по кругу.
+    /// Рисует слова с выбранным алгоритмом расцветки.
     /// </summary>
-    private static void DrawWords(Graphics graphics, IReadOnlyList<PlacedWord> words, WordCloudSettings settings)
+    private void DrawWords(Graphics graphics, IReadOnlyList<PlacedWord> words, WordCloudSettings settings)
     {
         graphics.TextRenderingHint = TextRenderingHint.AntiAlias;
 
-        var textColors = settings.TextColors;
-        using var brush = new SolidBrush(textColors[0]);
+        using var brush = new SolidBrush(Color.Black);
         for (var i = 0; i < words.Count; i++)
         {
             var word = words[i];
-            brush.Color = textColors[i % textColors.Count];
+            brush.Color = colorStrategy.GetColor(word, i, settings);
             using var font = new Font(settings.FontFamily, word.FontSize, FontStyle.Regular, GraphicsUnit.Pixel);
             graphics.DrawString(word.Text, font, brush, word.Bounds.Location);
         }

@@ -25,7 +25,8 @@ public class CircularCloudLayouterTests
 
         var outputDirectory = Directory.CreateDirectory(Path.Combine(testContext.WorkDirectory, "failed-layouts"));
         var outputPath = Path.Combine(outputDirectory.FullName, $"{testContext.Test.MethodName}-{Guid.NewGuid():N}.png");
-        new PngCloudLayoutRenderer().Save(currentLayouter.PlacedWords, outputPath, new WordCloudSettings());
+        var renderer = new CloudLayoutRenderer(new CyclicColorStrategy(), new BitmapImageSaver());
+        renderer.RenderAndSave(currentLayouter.PlacedWords, outputPath, new WordCloudSettings());
         TestContext.Out.WriteLine($"Tag cloud visualization saved to file {outputPath}");
     }
 

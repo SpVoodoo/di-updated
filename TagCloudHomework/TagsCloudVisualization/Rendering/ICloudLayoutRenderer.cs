@@ -3,12 +3,12 @@
 namespace TagsCloudVisualization;
 
 /// <summary>
-/// Сохраняет изображение готовой раскладки слов.
+/// Рисует и сохраняет облако по готовой раскладке слов.
 /// </summary>
 public interface ICloudLayoutRenderer
 {
     /// <summary>
-    /// Сохраняет изображение раскладки по заданному пути с указанными настройками.
+    /// Рисует слова с указанными настройками и сохраняет изображение по заданному пути.
     /// </summary>
-    void Save(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings);
+    void RenderAndSave(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings);
 }

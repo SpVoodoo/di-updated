@@ -49,7 +49,7 @@ public class WordCloudGeneratorTests
     {
         public List<(string Path, WordCloudSettings Settings, IReadOnlyList<PlacedWord> Words)> Outputs { get; } = [];
 
-        public void Save(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
+        public void RenderAndSave(IReadOnlyList<PlacedWord> words, string outputPath, WordCloudSettings settings)
         {
             Outputs.Add((outputPath, settings, words));
         }

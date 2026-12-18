@@ -14,9 +14,9 @@ namespace TagsCloudVisualization.Cli;
 public static class ContainerConfig
 {
     /// <summary>
-    /// Создаёт контейнер с заданным файлом стоп-слов и настройками изображения.
+    /// Создаёт контейнер для выбранных стоп-слов, параметров изображения и алгоритма расцветки.
     /// </summary>
-    public static IContainer Build(string stopWordsPath, WordCloudSettings settings)
+    public static IContainer Build(string stopWordsPath, WordCloudSettings settings, string colorStrategy)
     {
         var builder = new ContainerBuilder();
 
@@ -38,7 +38,15 @@ public static class ContainerConfig
             .WithParameter(TypedParameter.From(Point.Empty))
             .InstancePerLifetimeScope();
 
-        builder.RegisterType<PngCloudLayoutRenderer>().As<ICloudLayoutRenderer>();
+        builder.RegisterType<CyclicColorStrategy>().Named<IWordColorStrategy>("cyclic");
+        builder.RegisterType<RandomColorStrategy>().Named<IWordColorStrategy>("random");
+        builder.RegisterType<GradientColorStrategy>().Named<IWordColorStrategy>("gradient");
+        var strategyName = colorStrategy.Trim().ToLowerInvariant();
+        builder.Register(context => context.ResolveOptionalNamed<IWordColorStrategy>(strategyName)
+            ?? throw new ArgumentException($"Неизвестный алгоритм расцветки «{colorStrategy}»."));
+
+        builder.RegisterType<BitmapImageSaver>().As<IImageSaver>();
+        builder.RegisterType<CloudLayoutRenderer>().As<ICloudLayoutRenderer>();
         builder.RegisterType<WordCloudGenerator>();
         return builder.Build();
     }

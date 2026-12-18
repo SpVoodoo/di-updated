@@ -15,7 +15,7 @@ public class CliOptions
     [Option('i', "input", Required = true, HelpText = "Путь к TXT-файлу, по одному слову на строку.")]
     public string InputPath { get; set; } = "";
 
-    [Option('o', "output", Required = true, HelpText = "Путь для сохранения PNG-файла.")]
+    [Option('o', "output", Required = true, HelpText = "Путь к изображению. Расширение задаёт формат, например .png или .jpg.")]
     public string OutputPath { get; set; } = "";
 
     [Option("stop-words", HelpText = "Путь к TXT со стоп-словами вместо стандартного списка, по одному на строку.")]
@@ -35,6 +35,9 @@ public class CliOptions
 
     [Option("height", HelpText = "Высота изображения в пикселях.")]
     public int Height { get; set; } = Defaults.ImageHeight;
+
+    [Option("color-strategy", HelpText = "Расцветка слов: cyclic (по умолчанию), random или gradient.")]
+    public string ColorStrategy { get; set; } = "cyclic";
 
     [Option("colors", HelpText = "Цвета слов через запятую, например «Teal,#FF8800».")]
     public string? Colors { get; set; }

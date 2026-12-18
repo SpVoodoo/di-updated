@@ -23,7 +23,7 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
         {
-            Console.Error.WriteLine("PNG-рендерер использует System.Drawing.Common и работает на Windows.");
+            Console.Error.WriteLine("Рендерер использует System.Drawing.Common и работает на Windows.");
             return 1;
         }
 
@@ -39,15 +39,15 @@ internal static class Program
             if (!font.IsStyleAvailable(FontStyle.Regular))
                 throw new ArgumentException($"Шрифт «{settings.FontFamily}» не поддерживает обычное начертание.");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-            using var container = ContainerConfig.Build(stopWordsPath, settings);
+            using var container = ContainerConfig.Build(stopWordsPath, settings, options.ColorStrategy);
             using var scope = container.BeginLifetimeScope();
             var generator = scope.Resolve<WordCloudGenerator>();
             generator.Generate(inputPath, outputPath, settings);
             Console.WriteLine($"Облако сохранено в файл {outputPath}");
             return 0;
         }
-        catch (DependencyResolutionException error) when (error.GetBaseException() is IOException or UnauthorizedAccessException)
+        catch (DependencyResolutionException error) when (
+            error.GetBaseException() is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Console.Error.WriteLine(error.GetBaseException().Message);
             return 1;
@@ -66,8 +66,6 @@ internal static class Program
             throw new FileNotFoundException($"Не найден исходный файл «{inputPath}».");
         if (!File.Exists(stopWordsPath))
             throw new FileNotFoundException($"Не найден файл стоп-слов «{stopWordsPath}».");
-        if (!outputPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Выходной файл должен иметь расширение .png.");
         if (string.Equals(inputPath, outputPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(stopWordsPath, outputPath, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Путь к изображению должен отличаться от путей к тексту и стоп-словам.");

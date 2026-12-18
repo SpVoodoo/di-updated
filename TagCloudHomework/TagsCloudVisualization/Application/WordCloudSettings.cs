@@ -22,7 +22,7 @@ public sealed record WordCloudSettings
     /// <summary>Высота изображения в пикселях.</summary>
     public int ImageHeight { get; init; } = 600;
 
-    /// <summary>Цвета текста в порядке применения к словам.</summary>
+    /// <summary>Палитра для выбранного алгоритма расцветки слов.</summary>
     public IReadOnlyList<Color> TextColors { get; init; } = [Color.Black];
 
     /// <summary>Цвет фона изображения.</summary>

@@ -14,6 +14,7 @@ public class CliOptionsTests
     {
         var options = Parse("-i", "my words.txt", "-o", "cloud.png");
 
+        Assert.That(options.ColorStrategy, Is.EqualTo("cyclic"));
         Assert.That(options.InputPath, Is.EqualTo("my words.txt"));
         Assert.That(options.OutputPath, Is.EqualTo("cloud.png"));
         Assert.That(options.StopWordsPath, Is.EqualTo(Path.Combine(AppContext.BaseDirectory, "stopwords.txt")));
@@ -34,10 +35,12 @@ public class CliOptionsTests
     {
         var options = Parse("--input", "words.txt", "--output", "cloud.png",
             "--font", "Times New Roman", "--min-font-size", "12", "--max-font-size", "40",
-            "--width", "640", "--height", "320", "--colors", "Teal, #FF8800", "--background", "#FFFAF0");
+            "--width", "640", "--height", "320", "--color-strategy", "gradient",
+            "--colors", "Teal, #FF8800", "--background", "#FFFAF0");
 
         var settings = options.ToSettings();
 
+        Assert.That(options.ColorStrategy, Is.EqualTo("gradient"));
         Assert.That(settings.FontFamily, Is.EqualTo("Times New Roman"));
         Assert.That(settings.MinFontSize, Is.EqualTo(12f));
         Assert.That(settings.MaxFontSize, Is.EqualTo(40f));

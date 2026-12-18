@@ -8,7 +8,7 @@ namespace TagsCloudVisualization.Tests;
 
 [TestFixture]
 [SupportedOSPlatform("windows6.1")]
-public class PngCloudLayoutRendererTests
+public class CloudLayoutRendererTests
 {
     private ICloudLayoutRenderer renderer = null!;
     private string outputPath = null!;
@@ -19,10 +19,10 @@ public class PngCloudLayoutRendererTests
         outputPath = Path.Combine(Path.GetTempPath(), $"cloud-layout-{Guid.NewGuid():N}.png");
         if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
         {
-            Assert.Ignore("PNG-рендерер использует System.Drawing.Common и работает на Windows.");
+            Assert.Ignore("Рендерер использует System.Drawing.Common и работает на Windows.");
         }
 
-        renderer = new PngCloudLayoutRenderer();
+        renderer = new CloudLayoutRenderer(new CyclicColorStrategy(), new BitmapImageSaver());
     }
 
     [TearDown]
@@ -32,7 +32,7 @@ public class PngCloudLayoutRendererTests
     }
 
     [Test]
-    public void Save_WordWithNegativeCoordinates_UsesConfiguredCanvasAndColors()
+    public void RenderAndSave_WordWithNegativeCoordinates_UsesConfiguredCanvasAndColors()
     {
         var settings = new WordCloudSettings
         {
@@ -43,7 +43,7 @@ public class PngCloudLayoutRendererTests
         };
         var words = ArrangeWord("текст", 32f, settings);
 
-        renderer.Save(words, outputPath, settings);
+        renderer.RenderAndSave(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
         var textBounds = FindPixelBounds(bitmap, color => color != settings.BackgroundColor.ToArgb());
@@ -57,7 +57,7 @@ public class PngCloudLayoutRendererTests
     }
 
     [Test]
-    public void Save_MoreWordsThanColors_RepeatsPaletteInOrder()
+    public void RenderAndSave_MoreWordsThanColors_RepeatsPaletteInOrder()
     {
         var settings = new WordCloudSettings
         {
@@ -72,7 +72,7 @@ public class PngCloudLayoutRendererTests
             new("Ш", 32f, new Rectangle(120, 0, 45, 40))
         ];
 
-        renderer.Save(words, outputPath, settings);
+        renderer.RenderAndSave(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
         var redBounds = FindPixelBounds(bitmap, color => color == Color.DarkRed.ToArgb());
@@ -83,21 +83,21 @@ public class PngCloudLayoutRendererTests
     }
 
     [Test]
-    public void Save_EmptyPalette_ThrowsArgumentException()
+    public void RenderAndSave_EmptyPalette_ThrowsArgumentException()
     {
         var settings = new WordCloudSettings { TextColors = [] };
 
-        Assert.That(() => renderer.Save([], outputPath, settings), Throws.ArgumentException);
+        Assert.That(() => renderer.RenderAndSave([], outputPath, settings), Throws.ArgumentException);
     }
 
     [Test]
-    public void Save_WordWiderThanCanvas_ScalesItToFit()
+    public void RenderAndSave_WordWiderThanCanvas_ScalesItToFit()
     {
         var settings = new WordCloudSettings { ImageWidth = 160, ImageHeight = 60 };
         var words = ArrangeWord("программирование", 100f, settings);
         Assert.That(words[0].Bounds.Width, Is.GreaterThan(settings.ImageWidth));
 
-        renderer.Save(words, outputPath, settings);
+        renderer.RenderAndSave(words, outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
         var textBounds = FindPixelBounds(bitmap, color => color != settings.BackgroundColor.ToArgb());
@@ -109,11 +109,11 @@ public class PngCloudLayoutRendererTests
     }
 
     [Test]
-    public void Save_EmptyLayout_SavesBackground()
+    public void RenderAndSave_EmptyLayout_SavesBackground()
     {
         var settings = new WordCloudSettings { ImageWidth = 32, ImageHeight = 24, BackgroundColor = Color.Beige };
 
-        renderer.Save([], outputPath, settings);
+        renderer.RenderAndSave([], outputPath, settings);
 
         using var bitmap = new Bitmap(outputPath);
         Assert.That(bitmap.GetPixel(0, 0).ToArgb(), Is.EqualTo(settings.BackgroundColor.ToArgb()));

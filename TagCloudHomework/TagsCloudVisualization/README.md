@@ -1,6 +1,14 @@
 # Примеры облаков слов
 
-Для запуска нужны Windows и .NET 10. Выполняй команды из папки `TagCloudHomework`. В каждом TXT-файле записи идут по одному слову на строку.
+Для запуска нужны Windows и .NET 10. Выполняй команды из папки `TagCloudHomework`. В TXT-файле каждое слово должно быть на отдельной строке.
+
+Формат задаёт расширение файла в `-o`. Поддерживаются PNG, JPEG, BMP, GIF и TIFF.
+
+Параметр `--colors` принимает названия цветов и коды `#RRGGBB` через запятую. Алгоритм выбирается через `--color-strategy`.
+
+`cyclic`(по умолчанию) - Цвета палитры повторяются по кругу.
+`random` Для каждого слова случайно выбирается цвет из палитры.
+`gradient` От первого цвета для самого мелкого шрифта до последнего для самого крупного.
 
 **Пример 1.** [cloud.txt](../Examples/Texts/cloud.txt) · Arial, 16–64 px, 800 × 600, чёрный текст на белом фоне.
 
@@ -10,7 +18,7 @@ dotnet run --project TagsCloudVisualization.Cli -- -i Examples/Texts/cloud.txt -
 
 [Облако с настройками по умолчанию](../Examples/Images/default.png)
 
-**Пример 2.** [cloud.txt](../Examples/Texts/cloud.txt) · Georgia, 16–64 px, 800 × 600, 7 цветов на лавандовом фоне.
+**Пример 2.** [cloud.txt](../Examples/Texts/cloud.txt) · Georgia, 16–64 px, 800 × 600, 7 цветов на бледно-фиолетовом фоне.
 
 ```powershell
 dotnet run --project TagsCloudVisualization.Cli -- -i Examples/Texts/cloud.txt -o Examples/Images/colored.png --font Georgia --colors "DarkSlateBlue,Teal,Crimson,RoyalBlue,Sienna,DarkMagenta,DarkGreen" --background Lavender
@@ -25,5 +33,21 @@ dotnet run --project TagsCloudVisualization.Cli -- -i Examples/Texts/space.txt -
 ```
 
 [Компактное облако](../Examples/Images/compact.png)
+
+**Пример 4.** [space.txt](../Examples/Texts/space.txt) · Градиент от бирюзового через фиолетовый к красному.
+
+```powershell
+dotnet run --project TagsCloudVisualization.Cli -- -i Examples/Texts/space.txt -o Examples/Images/gradient.png --color-strategy gradient --colors "#165E66,#6348A3,#C23546" --background "#FFF9EF"
+```
+
+[Облако с градиентом по размеру шрифта](../Examples/Images/gradient.png)
+
+**Пример 5.** [cloud.txt](../Examples/Texts/cloud.txt) · Случайная расцветка на тёмном фоне, JPEG. При повторном запуске цвета могут измениться.
+
+```powershell
+dotnet run --project TagsCloudVisualization.Cli -- -i Examples/Texts/cloud.txt -o Examples/Images/random.jpg --color-strategy random --colors "#F8DB88,#76E4CC,#C9B6FF,#FF9F9F" --background "#182338"
+```
+
+[Облако со случайной расцветкой](../Examples/Images/random.jpg)
 
 Справка по параметрам — `dotnet run --project TagsCloudVisualization.Cli -- --help`.

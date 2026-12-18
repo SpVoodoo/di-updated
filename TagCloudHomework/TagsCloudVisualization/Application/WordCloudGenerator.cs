@@ -19,6 +19,6 @@ public sealed class WordCloudGenerator(
     {
         var frequencies = processor.Process(source.ReadWords(inputPath));
         var words = layouter.Arrange(frequencies);
-        renderer.Save(words, outputPath, settings);
+        renderer.RenderAndSave(words, outputPath, settings);
     }
 }
