@@ -10,9 +10,9 @@ namespace TagsCloudVisualization.Tests.Cli;
 public class CliOptionsTests
 {
     [Test]
-    public void Parse_OnlyPaths_UsesDefaultSettings()
+    public void Parse_OnlyInput_UsesDefaultOutputAndSettings()
     {
-        var options = Parse("-i", "my words.txt", "-o", "cloud.png");
+        var options = Parse("-i", "my words.txt");
 
         Assert.That(options.ColorStrategy, Is.EqualTo("cyclic"));
         Assert.That(options.InputPath, Is.EqualTo("my words.txt"));
@@ -33,13 +33,14 @@ public class CliOptionsTests
     [Test]
     public void Parse_CustomOptions_AppliesFontSizeAndPalette()
     {
-        var options = Parse("--input", "words.txt", "--output", "cloud.png",
+        var options = Parse("--input", "words.txt", "--output", "custom.jpg",
             "--font", "Times New Roman", "--min-font-size", "12", "--max-font-size", "40",
             "--width", "640", "--height", "320", "--color-strategy", "gradient",
             "--colors", "Teal, #FF8800", "--background", "#FFFAF0");
 
         var settings = options.ToSettings();
 
+        Assert.That(options.OutputPath, Is.EqualTo("custom.jpg"));
         Assert.That(options.ColorStrategy, Is.EqualTo("gradient"));
         Assert.That(settings.FontFamily, Is.EqualTo("Times New Roman"));
         Assert.That(settings.MinFontSize, Is.EqualTo(12f));

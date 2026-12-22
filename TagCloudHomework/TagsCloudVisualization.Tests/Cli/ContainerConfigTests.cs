@@ -37,8 +37,9 @@ public class ContainerConfigTests
             using var scope = container.BeginLifetimeScope();
             var generator = scope.Resolve<WordCloudGenerator>();
 
-            generator.Generate(inputPath, outputPath, settings);
+            var savedPath = generator.Generate(inputPath, outputPath, settings);
 
+            Assert.That(savedPath, Is.EqualTo(outputPath));
             var words = scope.Resolve<ICloudLayouter>().PlacedWords;
             Assert.That(words.Select(word => (word.Text, word.FontSize)),
                 Is.EqualTo(new[] { ("кот", 32f), ("пёс", 12f) }));

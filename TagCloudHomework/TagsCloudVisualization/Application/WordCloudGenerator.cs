@@ -1,5 +1,5 @@
 using TagsCloudVisualization.TextProcessing;
-using TagsCloudVisualization.TextProcessing.Sources;
+using TagsCloudVisualization.TextProcessing.Readers;
 
 namespace TagsCloudVisualization.Application;
 
@@ -7,18 +7,20 @@ namespace TagsCloudVisualization.Application;
 /// Создаёт облако слов из исходного текста и сохраняет его с заданными настройками.
 /// </summary>
 public sealed class WordCloudGenerator(
-    IWordSource source,
-    WordProcessor processor,
+    IWordsReader reader,
+    IWordProcessor processor,
     ICloudLayouter layouter,
     ICloudLayoutRenderer renderer)
 {
     /// <summary>
     /// Читает слова из файла, подсчитывает их частоты и сохраняет изображение облака.
     /// </summary>
-    public void Generate(string inputPath, string outputPath, WordCloudSettings settings)
+    /// <returns>Путь к сохранённому изображению.</returns>
+    public string Generate(string inputPath, string outputPath, WordCloudSettings settings)
     {
-        var frequencies = processor.Process(source.ReadWords(inputPath));
+        var frequencies = processor.Process(reader.ReadWords(inputPath));
         var words = layouter.Arrange(frequencies, settings);
         renderer.RenderAndSave(words, outputPath, settings);
+        return outputPath;
     }
 }

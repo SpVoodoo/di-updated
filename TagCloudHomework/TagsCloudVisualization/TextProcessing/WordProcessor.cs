@@ -3,13 +3,11 @@
 /// <summary>
 /// Применяет шаги предобработки в заданном порядке и подсчитывает частоты слов.
 /// </summary>
-public sealed class WordProcessor(IEnumerable<IWordPreprocessingStep> steps)
+public sealed class WordProcessor(IEnumerable<IWordPreprocessingStep> steps) : IWordProcessor
 {
     private readonly IWordPreprocessingStep[] preprocessingSteps = steps.ToArray();
 
-    /// <summary>
-    /// Возвращает число вхождений каждого слова после предобработки.
-    /// </summary>
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, int> Process(IEnumerable<string> words)
     {
         foreach (var step in preprocessingSteps)

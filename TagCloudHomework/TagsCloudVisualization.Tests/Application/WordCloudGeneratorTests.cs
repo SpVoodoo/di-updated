@@ -2,7 +2,7 @@ using System.Drawing;
 using NUnit.Framework;
 using TagsCloudVisualization.Application;
 using TagsCloudVisualization.TextProcessing;
-using TagsCloudVisualization.TextProcessing.Sources;
+using TagsCloudVisualization.TextProcessing.Readers;
 
 namespace TagsCloudVisualization.Tests;
 
@@ -12,17 +12,17 @@ public class WordCloudGeneratorTests
     [Test]
     public void Generate_ProcessesTextAndSavesCloudWithSpecifiedSettings()
     {
-        var source = new RecordingWordSource();
+        var reader = new RecordingWordsReader();
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и"])]);
         var renderer = new RecordingRenderer();
         var settings = new WordCloudSettings { MinFontSize = 12f, MaxFontSize = 40f };
         using var layouter = new CircularCloudLayouter(
             Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), new FixedWordMeasurer());
-        var generator = new WordCloudGenerator(source, processor, layouter, renderer);
+        var generator = new WordCloudGenerator(reader, processor, layouter, renderer);
 
         generator.Generate("words.txt", "cloud.png", settings);
 
-        Assert.That(source.ReadPaths, Is.EqualTo(new[] { "words.txt" }));
+        Assert.That(reader.ReadPaths, Is.EqualTo(new[] { "words.txt" }));
         var output = renderer.Outputs.Single();
         Assert.That(output.Path, Is.EqualTo("cloud.png"));
         Assert.That(output.Settings, Is.SameAs(settings));
@@ -30,7 +30,7 @@ public class WordCloudGeneratorTests
             Is.EqualTo(new[] { ("кот", 40f), ("пёс", 12f) }));
     }
 
-    private sealed class RecordingWordSource : IWordSource
+    private sealed class RecordingWordsReader : IWordsReader
     {
         public List<string> ReadPaths { get; } = [];
 

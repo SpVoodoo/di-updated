@@ -42,8 +42,8 @@ internal static class Program
             using var container = ContainerConfig.Build(stopWordsPath, options.ColorStrategy);
             using var scope = container.BeginLifetimeScope();
             var generator = scope.Resolve<WordCloudGenerator>();
-            generator.Generate(inputPath, outputPath, settings);
-            Console.WriteLine($"Облако сохранено в файл {outputPath}");
+            var savedPath = generator.Generate(inputPath, outputPath, settings);
+            Console.WriteLine($"Облако сохранено в файл {savedPath}");
             return 0;
         }
         catch (DependencyResolutionException error) when (

@@ -15,8 +15,8 @@ public class CliOptions
     [Option('i', "input", Required = true, HelpText = "Путь к TXT-файлу с одним словом в каждой строке.")]
     public string InputPath { get; set; } = "";
 
-    [Option('o', "output", Required = true, HelpText = "Путь к изображению. Расширение задаёт формат, например .png или .jpg.")]
-    public string OutputPath { get; set; } = "";
+    [Option('o', "output", HelpText = "Путь к изображению (по умолчанию cloud.png в текущей папке). Расширение задаёт формат, например .png или .jpg.")]
+    public string OutputPath { get; set; } = "cloud.png";
 
     [Option("stop-words", HelpText = "Путь к TXT-файлу со стоп-словами, по одному в строке. Список из файла заменяет стандартный.")]
     public string StopWordsPath { get; set; } = Path.Combine(AppContext.BaseDirectory, "stopwords.txt");

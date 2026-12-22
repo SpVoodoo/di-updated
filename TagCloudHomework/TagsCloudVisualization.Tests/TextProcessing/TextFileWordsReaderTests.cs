@@ -1,17 +1,17 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using TagsCloudVisualization.TextProcessing;
-using TagsCloudVisualization.TextProcessing.Sources;
+using TagsCloudVisualization.TextProcessing.Readers;
 
 namespace TagsCloudVisualization.Tests.TextProcessing;
 
 [TestFixture]
-public class TextFileWordSourceTests
+public class TextFileWordsReaderTests
 {
     [Test]
     public void ReadWords_FromTextFile_CanBeProcessedIntoWordFrequencies()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"word-source-{Guid.NewGuid():N}.txt");
-        IWordSource source = new TextFileWordSource();
+        var path = Path.Combine(Path.GetTempPath(), $"word-reader-{Guid.NewGuid():N}.txt");
+        IWordsReader reader = new TextFileWordsReader();
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и"])]);
         var expectedFrequencies = new Dictionary<string, int> { ["кот"] = 2, ["ёж"] = 1 };
 
@@ -19,7 +19,7 @@ public class TextFileWordSourceTests
         {
             File.WriteAllLines(path, [" КОТ ", "и", "кот", "", "ЁЖ"]);
 
-            var frequencies = processor.Process(source.ReadWords(path));
+            var frequencies = processor.Process(reader.ReadWords(path));
 
             Assert.That(frequencies, Is.EqualTo(expectedFrequencies));
         }

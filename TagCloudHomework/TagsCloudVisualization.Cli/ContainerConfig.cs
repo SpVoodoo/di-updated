@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 using Autofac;
 using TagsCloudVisualization.Application;
 using TagsCloudVisualization.TextProcessing;
-using TagsCloudVisualization.TextProcessing.Sources;
+using TagsCloudVisualization.TextProcessing.Readers;
 
 namespace TagsCloudVisualization.Cli;
 
@@ -20,11 +20,11 @@ public static class ContainerConfig
     {
         var builder = new ContainerBuilder();
 
-        builder.RegisterType<TextFileWordSource>().As<IWordSource>().InstancePerLifetimeScope();
+        builder.RegisterType<TextFileWordsReader>().As<IWordsReader>().InstancePerLifetimeScope();
         builder.RegisterType<WordNormalizer>().As<IWordPreprocessingStep>();
-        builder.Register(context => new StopWordFilter(context.Resolve<IWordSource>().ReadWords(stopWordsPath)))
+        builder.Register(context => new StopWordFilter(context.Resolve<IWordsReader>().ReadWords(stopWordsPath)))
             .As<IWordPreprocessingStep>();
-        builder.RegisterType<WordProcessor>();
+        builder.RegisterType<WordProcessor>().As<IWordProcessor>();
 
         builder.RegisterType<ArchimedeanSpiral>().As<ICandidatePositionSource>();
         builder.RegisterType<PlacedWordList>().As<IPlacedWords>();

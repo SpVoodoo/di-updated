@@ -1,9 +1,9 @@
-﻿namespace TagsCloudVisualization.TextProcessing.Sources;
+namespace TagsCloudVisualization.TextProcessing.Readers;
 
 /// <summary>
 /// Предоставляет слова из входного файла.
 /// </summary>
-public interface IWordSource
+public interface IWordsReader
 {
     /// <summary>
     /// Возвращает последовательность слов из файла по указанному пути.
