@@ -104,7 +104,7 @@ public class ContainerConfigTests
         {
             measurer = scope.Resolve<IWordMeasurer>();
             var layouter = scope.Resolve<ICloudLayouter>();
-            layouter.Arrange(new Dictionary<string, int> { ["кот"] = 1 }, options.ToSettings());
+            layouter.Arrange([new("кот", 1)], options.ToSettings());
         }
 
         Assert.That(() => measurer.Measure("кот", options.Font, 20f), Throws.TypeOf<ObjectDisposedException>());

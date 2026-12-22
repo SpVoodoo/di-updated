@@ -8,5 +8,5 @@ public interface IWordProcessor
     /// <summary>
     /// Возвращает число вхождений каждого слова после предобработки.
     /// </summary>
-    IReadOnlyDictionary<string, int> Process(IEnumerable<string> words);
+    IReadOnlyList<WordFrequency> Process(IEnumerable<string> words);
 }

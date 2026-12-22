@@ -14,7 +14,7 @@ public class CircularCloudLayouterArrangeTests
         var measurer = new FixedWordMeasurer();
         using var layouter = new CircularCloudLayouter(
             Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), measurer);
-        var frequencies = new Dictionary<string, int> { ["дом"] = 1, ["кот"] = 5, ["пёс"] = 3 };
+        WordFrequency[] frequencies = [new("дом", 1), new("кот", 5), new("пёс", 3)];
         var expected = new[] { ("кот", 48f), ("пёс", 30f), ("дом", 12f) };
 
         var words = layouter.Arrange(frequencies, settings);
@@ -30,7 +30,7 @@ public class CircularCloudLayouterArrangeTests
             Assert.Ignore("Измерение текста использует System.Drawing.Common и работает на Windows.");
 
         using var layouter = new CircularCloudLayouter(Point.Empty);
-        var frequencies = new Dictionary<string, int> { ["программирование"] = 2, ["кот"] = 2 };
+        WordFrequency[] frequencies = [new("программирование", 2), new("кот", 2)];
 
         var words = layouter.Arrange(frequencies, new WordCloudSettings());
 
@@ -46,9 +46,9 @@ public class CircularCloudLayouterArrangeTests
         using var layouter = new CircularCloudLayouter(
             Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), new FixedWordMeasurer());
         var settings = new WordCloudSettings();
-        var firstLayout = layouter.Arrange(new Dictionary<string, int> { ["кот"] = 2, ["пёс"] = 1 }, settings);
+        var firstLayout = layouter.Arrange([new("кот", 2), new("пёс", 1)], settings);
 
-        var secondLayout = layouter.Arrange(new Dictionary<string, int> { ["ёж"] = 1 }, settings);
+        var secondLayout = layouter.Arrange([new("ёж", 1)], settings);
 
         Assert.That(firstLayout.Select(word => word.Text), Is.EqualTo(new[] { "кот", "пёс" }));
         Assert.That(secondLayout.Single().Text, Is.EqualTo("ёж"));
@@ -63,7 +63,7 @@ public class CircularCloudLayouterArrangeTests
         var firstWord = layouter.PutNextWord("кот", 20f, new Size(20, 10));
         var settings = new WordCloudSettings { MinFontSize = 32f, MaxFontSize = 12f };
 
-        Assert.That(() => layouter.Arrange(new Dictionary<string, int>(), settings), Throws.ArgumentException);
+        Assert.That(() => layouter.Arrange([], settings), Throws.ArgumentException);
         Assert.That(layouter.PlacedWords, Is.EqualTo(new[] { firstWord }));
     }
 
@@ -73,7 +73,7 @@ public class CircularCloudLayouterArrangeTests
         using var layouter = new CircularCloudLayouter(Point.Empty);
         layouter.PutNextWord("кот", 20f, new Size(20, 10));
 
-        var words = layouter.Arrange(new Dictionary<string, int>(), new WordCloudSettings());
+        var words = layouter.Arrange([], new WordCloudSettings());
 
         Assert.That(words, Is.Empty);
         Assert.That(layouter.PlacedWords, Is.Empty);

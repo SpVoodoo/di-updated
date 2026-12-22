@@ -17,7 +17,7 @@ public interface ICloudLayouter
     /// Создаёт новую раскладку, размещая слова в порядке убывания частоты.
     /// Последующие вызовы не изменяют возвращённый список.
     /// </summary>
-    IReadOnlyList<PlacedWord> Arrange(IReadOnlyDictionary<string, int> frequencies, WordCloudSettings settings);
+    IReadOnlyList<PlacedWord> Arrange(IReadOnlyList<WordFrequency> frequencies, WordCloudSettings settings);
 
     /// <summary>
     /// Добавляет слово в текущую раскладку на первое свободное место подходящего размера.

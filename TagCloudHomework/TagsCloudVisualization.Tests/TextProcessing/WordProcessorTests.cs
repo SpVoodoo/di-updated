@@ -14,7 +14,7 @@ public class WordProcessorTests
 
         var result = processor.Process(words);
 
-        Assert.That(result, Is.EqualTo(new Dictionary<string, int> { ["кот"] = 2, ["пёс"] = 1 }));
+        Assert.That(result, Is.EquivalentTo([new WordFrequency("кот", 2), new WordFrequency("пёс", 1)]));
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class WordProcessorTests
 
         var result = processor.Process(words);
 
-        Assert.That(result, Is.EqualTo(new Dictionary<string, int> { ["кот"] = 2 }));
+        Assert.That(result.Single(), Is.EqualTo(new WordFrequency("кот", 2)));
     }
 
     private sealed class ReplaceWord(string original, string replacement) : IWordPreprocessingStep

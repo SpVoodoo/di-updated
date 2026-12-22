@@ -54,7 +54,7 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
     public IReadOnlyList<PlacedWord> PlacedWords => placedWords.Words;
 
     /// <inheritdoc />
-    public IReadOnlyList<PlacedWord> Arrange(IReadOnlyDictionary<string, int> frequencies, WordCloudSettings settings)
+    public IReadOnlyList<PlacedWord> Arrange(IReadOnlyList<WordFrequency> frequencies, WordCloudSettings settings)
     {
         settings.Validate();
         placedWords.Clear();
@@ -63,10 +63,10 @@ public class CircularCloudLayouter : ICloudLayouter, IDisposable
         if (frequencies.Count == 0)
             return [];
 
-        var minFrequency = frequencies.Values.Min();
-        var maxFrequency = frequencies.Values.Max();
-        var orderedWords = frequencies.OrderByDescending(entry => entry.Value)
-            .ThenBy(entry => entry.Key, StringComparer.Ordinal);
+        var minFrequency = frequencies.Min(entry => entry.Frequency);
+        var maxFrequency = frequencies.Max(entry => entry.Frequency);
+        var orderedWords = frequencies.OrderByDescending(entry => entry.Frequency)
+            .ThenBy(entry => entry.Word, StringComparer.Ordinal);
 
         foreach (var (word, frequency) in orderedWords)
         {

@@ -13,7 +13,7 @@ public class TextFileWordsReaderTests
         var path = Path.Combine(Path.GetTempPath(), $"word-reader-{Guid.NewGuid():N}.txt");
         IWordsReader reader = new TextFileWordsReader();
         var processor = new WordProcessor([new WordNormalizer(), new StopWordFilter(["и"])]);
-        var expectedFrequencies = new Dictionary<string, int> { ["кот"] = 2, ["ёж"] = 1 };
+        WordFrequency[] expectedFrequencies = [new("кот", 2), new("ёж", 1)];
 
         try
         {
@@ -21,7 +21,7 @@ public class TextFileWordsReaderTests
 
             var frequencies = processor.Process(reader.ReadWords(path));
 
-            Assert.That(frequencies, Is.EqualTo(expectedFrequencies));
+            Assert.That(frequencies, Is.EquivalentTo(expectedFrequencies));
         }
         finally
         {
