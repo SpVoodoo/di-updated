@@ -47,13 +47,13 @@ internal static class Program
             return 0;
         }
         catch (DependencyResolutionException error) when (
-            error.GetBaseException() is IOException or UnauthorizedAccessException or ArgumentException)
+            error.GetBaseException() is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             Console.Error.WriteLine(error.GetBaseException().Message);
             return 1;
         }
         catch (Exception error) when (error is ArgumentException or IOException
-                                        or UnauthorizedAccessException or ExternalException)
+                                        or UnauthorizedAccessException or ExternalException or NotSupportedException)
         {
             Console.Error.WriteLine(error.Message);
             return 1;

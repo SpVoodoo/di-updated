@@ -18,7 +18,7 @@ public class WordCloudGeneratorTests
         var settings = new WordCloudSettings { MinFontSize = 12f, MaxFontSize = 40f };
         using var layouter = new CircularCloudLayouter(
             Point.Empty, new ArchimedeanSpiral(), new PlacedWordList(), new FontSizeCalculator(), new FixedWordMeasurer());
-        var generator = new WordCloudGenerator(reader, processor, layouter, renderer);
+        var generator = new WordCloudGenerator(new WordsReaderResolver([reader]), processor, layouter, renderer);
 
         generator.Generate("words.txt", "cloud.png", settings);
 
@@ -33,6 +33,8 @@ public class WordCloudGeneratorTests
     private sealed class RecordingWordsReader : IWordsReader
     {
         public List<string> ReadPaths { get; } = [];
+
+        public bool CanRead(string path) => true;
 
         public IEnumerable<string> ReadWords(string path)
         {

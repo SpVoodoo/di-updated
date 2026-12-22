@@ -4,6 +4,7 @@ using Autofac;
 using NUnit.Framework;
 using TagsCloudVisualization.Application;
 using TagsCloudVisualization.Cli;
+using TagsCloudVisualization.TextProcessing.Readers;
 
 namespace TagsCloudVisualization.Tests.Cli;
 
@@ -21,8 +22,8 @@ public class ContainerConfigTests
     [Test]
     public void Generate_UsesConfiguredStopWordsAndFontSizesAndSavesImage()
     {
-        var inputPath = Path.GetTempFileName();
-        var stopWordsPath = Path.GetTempFileName();
+        var inputPath = Path.Combine(Path.GetTempPath(), $"words-{Guid.NewGuid():N}.txt");
+        var stopWordsPath = Path.Combine(Path.GetTempPath(), $"stopwords-{Guid.NewGuid():N}.txt");
         var outputPath = Path.Combine(Path.GetTempPath(), $"cloud-{Guid.NewGuid():N}.png");
 
         try
@@ -55,9 +56,34 @@ public class ContainerConfigTests
     }
 
     [Test]
+    public void Generate_WithAdditionalReader_SelectsInputAndStopWordsReadersIndependently()
+    {
+        var stopWordsPath = Path.Combine(Path.GetTempPath(), $"stopwords-{Guid.NewGuid():N}.txt");
+        var outputPath = Path.ChangeExtension(stopWordsPath, ".png");
+        try
+        {
+            File.WriteAllText(stopWordsPath, "пёс");
+            using var container = ContainerConfig.Build(stopWordsPath, "cyclic");
+            using var scope = container.BeginLifetimeScope(builder =>
+                builder.RegisterInstance(new TestWordsReader()).As<IWordsReader>());
+            var generator = scope.Resolve<WordCloudGenerator>();
+
+            generator.Generate("words.test", outputPath, new WordCloudSettings());
+
+            var words = scope.Resolve<ICloudLayouter>().PlacedWords;
+            Assert.That(words.Select(word => word.Text), Is.EqualTo(new[] { "кот" }));
+        }
+        finally
+        {
+            File.Delete(stopWordsPath);
+            File.Delete(outputPath);
+        }
+    }
+
+    [Test]
     public void Generate_TwiceInOneScope_AppliesNewFontAndImageSize()
     {
-        var inputPath = Path.GetTempFileName();
+        var inputPath = Path.Combine(Path.GetTempPath(), $"words-{Guid.NewGuid():N}.txt");
         var firstPath = Path.ChangeExtension(inputPath, ".first.png");
         var secondPath = Path.ChangeExtension(inputPath, ".second.png");
         try
@@ -110,5 +136,12 @@ public class ContainerConfigTests
         Assert.That(() => measurer.Measure("кот", options.Font, 20f), Throws.TypeOf<ObjectDisposedException>());
         using var nextScope = container.BeginLifetimeScope();
         Assert.That(nextScope.Resolve<ICloudLayouter>().PlacedWords, Is.Empty);
+    }
+
+    private sealed class TestWordsReader : IWordsReader
+    {
+        public bool CanRead(string path) => Path.GetExtension(path) == ".test";
+
+        public IEnumerable<string> ReadWords(string path) => ["кот", "пёс"];
     }
 }

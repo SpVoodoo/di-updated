@@ -7,7 +7,7 @@ namespace TagsCloudVisualization.Application;
 /// Создаёт облако слов из исходного текста и сохраняет его с заданными настройками.
 /// </summary>
 public sealed class WordCloudGenerator(
-    IWordsReader reader,
+    WordsReaderResolver readerResolver,
     IWordProcessor processor,
     ICloudLayouter layouter,
     ICloudLayoutRenderer renderer)
@@ -18,6 +18,7 @@ public sealed class WordCloudGenerator(
     /// <returns>Путь к сохранённому изображению.</returns>
     public string Generate(string inputPath, string outputPath, WordCloudSettings settings)
     {
+        var reader = readerResolver.Resolve(inputPath);
         var frequencies = processor.Process(reader.ReadWords(inputPath));
         var words = layouter.Arrange(frequencies, settings);
         renderer.RenderAndSave(words, outputPath, settings);

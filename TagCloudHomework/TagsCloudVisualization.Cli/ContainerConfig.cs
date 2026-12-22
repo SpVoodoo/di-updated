@@ -21,9 +21,13 @@ public static class ContainerConfig
         var builder = new ContainerBuilder();
 
         builder.RegisterType<TextFileWordsReader>().As<IWordsReader>().InstancePerLifetimeScope();
+        builder.RegisterType<WordsReaderResolver>().InstancePerLifetimeScope();
         builder.RegisterType<WordNormalizer>().As<IWordPreprocessingStep>();
-        builder.Register(context => new StopWordFilter(context.Resolve<IWordsReader>().ReadWords(stopWordsPath)))
-            .As<IWordPreprocessingStep>();
+        builder.Register(context =>
+        {
+            var reader = context.Resolve<WordsReaderResolver>().Resolve(stopWordsPath);
+            return new StopWordFilter(reader.ReadWords(stopWordsPath));
+        }).As<IWordPreprocessingStep>();
         builder.RegisterType<WordProcessor>().As<IWordProcessor>();
 
         builder.RegisterType<ArchimedeanSpiral>().As<ICandidatePositionSource>();
